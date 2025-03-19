@@ -1,0 +1,17 @@
+FROM mongo:latest
+
+# Copy the TLS/SSL certificates to the container
+COPY server.pem /etc/ssl/mongodb/server.pem
+COPY ca.pem /etc/ssl/mongodb/ca.pem
+
+# Copy the encryption key file to the container
+COPY encryptionKey /etc/mongodb/encryptionKey
+
+# Copy the MongoDB configuration file
+COPY mongod.conf /etc/mongod.conf
+
+# Expose the MongoDB port
+EXPOSE 1023
+
+# Start MongoDB with the specified configuration
+CMD ["mongod", "--config", "/etc/mongod.conf"]
