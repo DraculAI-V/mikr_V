@@ -1,0 +1,148 @@
+import os
+import requests
+from fastapi import HTTPException
+import base64
+import logging
+from pathlib import Path
+import mimetypes
+from logging.handlers import RotatingFileHandler
+from datetime import datetime
+from pymongo import MongoClient
+from cmislib.model import CmisClient
+
+ALFRESCO_URL = "http://192.168.1.50:80/alfresco"
+DOWNLOAD_FOLDER = os.path.expanduser("~/Downloads")
+USERNAME = "BSTC"
+PASSWORD = "@bstc123"
+AUTH = (USERNAME, PASSWORD)
+PARENT_FOLDER_NODE_ID = "feb2ff9c-fa9f-441f-9457-6a8feae84b85"
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "admin"
+ADMIN_AUTH = (ADMIN_USERNAME, ADMIN_PASSWORD)
+CMIS_URL = f"{ALFRESCO_URL}/api/-default-/public/cmis/versions/1.1/atom"
+MONGO_CLIENT = MongoClient("mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.4.0")
+
+headers = {
+    "Authorization": "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode(),
+    "Content-Type": "application/json"
+}
+
+admin_headers = {
+    "Authorization": "Basic " + base64.b64encode(f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}".encode()).decode(),
+    "Content-Type": "application/json"
+}
+
+LOG_DIR = "logs"
+os.makedirs(LOG_DIR, exist_ok=True)
+
+log_filename = os.path.join(LOG_DIR, f"{datetime.now().strftime('%Y-%m-%d')}.log")
+
+logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+file_handler = RotatingFileHandler(log_filename, maxBytes=5*1024*1024, backupCount=3, encoding="utf-8")
+file_handler.setLevel(logging.INFO)
+
+console_handler = logging.StreamHandler()
+console_handler.setLevel(logging.INFO)
+
+formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+file_handler.setFormatter(formatter)
+console_handler.setFormatter(formatter)
+
+logger.addHandler(file_handler)
+logger.addHandler(console_handler)
+
+def get_cmis_repo():
+    client = CmisClient(CMIS_URL, username=ADMIN_USERNAME, password=ADMIN_PASSWORD)
+    return client.defaultRepository
+
+def extract_uuid(node_ref: str) -> str:
+    if node_ref.startswith("workspace://SpacesStore/"):
+        return node_ref.split("/")[-1]
+    return node_ref
+
+def create_folder_in_alfresco(parent_folder_id, folder_name):
+    create_folder_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{parent_folder_id}/children"
+    folder_data = {"name": folder_name, "nodeType": "cm:folder"}
+
+    try:
+        response = requests.post(create_folder_url, headers=admin_headers, json=folder_data)
+        response.raise_for_status()
+        folder_id = response.json()["entry"]["id"]
+        logging.info(f"Created folder '{folder_name}' with Node ID: {folder_id} (Status Code: {response.status_code})")
+        return folder_id
+    except requests.exceptions.RequestException as e:
+        logging.error(f"Error creating folder '{folder_name}': {e}")
+        return None
+
+def upload_file_to_alfresco(parent_folder_id, file_path, file_name):
+    upload_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{parent_folder_id}/children"
+    headers_upload = {"Authorization": "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()}
+    admin_headers_upload = {"Authorization": "Basic " + base64.b64encode(f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}".encode()).decode()}
+
+    try:
+        with open(file_path, "rb") as file:
+            files = {"filedata": (file_name, file)}
+            data = {"overwrite": "true"}
+            response = requests.post(upload_url, headers=admin_headers_upload, files=files, data=data)
+            response.raise_for_status()
+            file_id = response.json()["entry"]["id"]
+            logger.info(f"Uploaded file '{file_name}' with Node ID: {file_id} (Status Code: {response.status_code})")
+            return file_id
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Error uploading file '{file_name}': {e}")
+        logger.error(f"Response: {e.response.text}")
+        return None
+
+    
+def fetch_file_from_alfresco(node_id):
+    
+    metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}"
+    metadata_response = requests.get(metadata_url, headers=admin_headers)
+    
+    if metadata_response.status_code != 200:
+        raise HTTPException(status_code=metadata_response.status_code, detail=f"Error fetching metadata: {metadata_response.text}")
+
+    file_info = metadata_response.json()
+    file_name = file_info["entry"]["name"]
+
+    file_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}/content"
+    response = requests.get(file_url, headers=admin_headers, stream=True)
+
+    if response.status_code == 200:
+        content_type = response.headers.get("Content-Type", "")
+        extension = mimetypes.guess_extension(content_type) or Path(file_name).suffix
+
+        save_path = os.path.join(DOWNLOAD_FOLDER, file_name)
+
+        with open(save_path, "wb") as file:
+            for chunk in response.iter_content(chunk_size=1024):
+                file.write(chunk)
+
+        return save_path, content_type
+    else:
+        raise HTTPException(status_code=response.status_code, detail=f"Error fetching file: {response.text}")
+
+def delete_node(node_id):
+    delete_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}"
+    response = requests.delete(delete_url, headers=admin_headers)
+    logging.info(f"Delete response: {response.status_code}")
+    return response.status_code, response.text
+
+__all__=[
+    "logger",
+    "ALFRESCO_URL",
+    "DOWNLOAD_FOLDER",
+    "AUTH",
+    "ADMIN_AUTH",
+    "PARENT_FOLDER_NODE_ID",
+    "CMIS_URL",
+    "MONGO_CLIENT",
+    "headers",
+    "admin_headers",
+    "create_folder_in_alfresco",
+    "upload_file_to_alfresco",
+    "fetch_file_from_alfresco",
+    "delete_node"
+]
