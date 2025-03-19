@@ -1,1 +1,1 @@
-This is Backend for MIKR Project
+This is MIKR Project
