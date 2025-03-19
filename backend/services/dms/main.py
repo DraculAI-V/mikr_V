@@ -1,3 +1,33 @@
 from fastapi import FastAPI
+import os
+import sys
+import logging
+from logging.handlers import RotatingFileHandler
+from datetime import datetime
+import uvicorn
+
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from services.dms.core.dependencies import logger
 
 app = FastAPI(title="Document Management Service")
+
+from routes.upload_routes import router as upload_router
+from routes.folder_routes import router as folder_router
+from routes.list_routes import router as list_router
+from routes.search_routes import router as search_router
+from routes.file_routes import router as file_router
+from routes.metadata_routes import router as metadata_router
+from routes.userAndPermission_routes import router as useandpermiss_router
+
+app.include_router(upload_router)
+app.include_router(folder_router)
+app.include_router(list_router)
+app.include_router(search_router)
+app.include_router(file_router)
+app.include_router(metadata_router)
+app.include_router(useandpermiss_router)
+
+if __name__ == "__main__":
+    logger.info("Starting FastAPI server on port 4990...")
+    uvicorn.run("main:app", host="0.0.0.0", port=4990, reload=True)
