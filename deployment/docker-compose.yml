@@ -1,0 +1,18 @@
+version: "3.8"
+services:
+  mongodb:
+    image: mongo:latest
+    command: mongod --port 1023 #--config /etc/mongod.conf 
+    restart: always
+    # restart: on-failure
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: Mikr
+      MONGO_INITDB_ROOT_PASSWORD: Mikr@123
+      # MONGO_INITDB_DATABASE: MikrDB
+    # volumes:
+      # - ./database/init.js:/docker-entrypoint-initdb.d/init.js:ro
+      # - ./mongodb:/data/db
+      # - ./mongodb:/var/log/mongodb/audit.log
+      # - ./mongo.conf:/etc/mongod.conf
+    ports:
+      - "127.0.0.1:1023:1023"
