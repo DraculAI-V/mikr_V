@@ -10,7 +10,7 @@ from datetime import datetime
 from pymongo import MongoClient
 from cmislib.model import CmisClient
 
-ALFRESCO_URL = "http://192.168.1.50:80/alfresco"
+ALFRESCO_URL = "http://127.0.0.1:80/alfresco"
 DOWNLOAD_FOLDER = os.path.expanduser("~/Downloads")
 USERNAME = "BSTC"
 PASSWORD = "@bstc123"
