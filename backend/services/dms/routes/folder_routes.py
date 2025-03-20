@@ -1,0 +1,80 @@
+import os
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+from datetime import datetime
+from services.dms.core.dependencies import create_folder_in_alfresco, PARENT_FOLDER_NODE_ID, logger, ALFRESCO_URL, MONGO_CLIENT, upload_file_to_alfresco
+
+router = APIRouter()
+
+class FolderCloneRequest(BaseModel):
+    folder_path: str
+
+@router.post("/clone-folder/", summary="Clone a folder structure and upload its contents into Alfresco")
+def clone_folder(request: FolderCloneRequest):
+    try:
+        if os.path.isdir(request.folder_path):
+            logger.info(f"Cloning folder structure from '{request.folder_path}' to Alfresco...")
+
+            db = MONGO_CLIENT["alfresco_files"]
+            folders_collection = db["folders"]
+            files_collection = db["files"]
+
+            root_folder_name = os.path.basename(request.folder_path)
+            root_folder_id = create_folder_in_alfresco(PARENT_FOLDER_NODE_ID, root_folder_name)
+
+            if not root_folder_id:
+                logger.error("Failed to create root folder in Alfresco.")
+                return {"error": "Failed to create folder structure in Alfresco."}
+
+            folder_metadata = {
+                "node_id": root_folder_id,
+                "folder_name": root_folder_name,
+                "path": request.folder_path,
+                "created_at": datetime.now().isoformat()
+            }
+            folders_collection.insert_one(folder_metadata)
+
+            clone_folder_structure(request.folder_path, root_folder_id, folders_collection, files_collection)
+
+            
+            return {"message": "Folder structure cloned successfully"}
+        else:
+            logger.error(f"Invalid directory: {request.folder_path}")
+            return {"error": "Provided path is not a valid directory"}
+    except Exception as e:
+        logger.error(f"Error cloning folder: {e}")
+        return {"error": str(e)}
+
+def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collection, files_collection):
+    for item in os.listdir(local_path):
+        item_path = os.path.join(local_path, item)
+        if os.path.isdir(item_path):
+            new_folder_id = create_folder_in_alfresco(alfresco_parent_folder_id, item)
+            
+            if new_folder_id:
+                folder_metadata = {
+                    "node_id": new_folder_id,
+                    "folder_name": item,
+                    "path": item_path,
+                    "created_at": datetime.now().isoformat()
+                }
+                folders_collection.insert_one(folder_metadata)
+                
+                clone_folder_structure(item_path, new_folder_id, folders_collection, files_collection)
+        elif os.path.isfile(item_path):
+            file_node_id = upload_file_to_alfresco(alfresco_parent_folder_id, item_path, item)
+            
+            if file_node_id:
+                # logger.info(f"Uploaded file '{item}' with Node ID: {file_node_id} (Status Code: 201)")
+
+                alfresco_path=f"http://localhost/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{item}"
+                
+                file_metadata = {
+                    "node_id": file_node_id,
+                    "file_name": item,
+                    "uploaded_at": datetime.now().isoformat(),
+                    "alfresco_path": alfresco_path
+                }
+                files_collection.insert_one(file_metadata)
+            else:
+                logger.error(f"Failed to upload file '{item}' to Alfresco.")
