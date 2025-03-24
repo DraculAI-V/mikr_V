@@ -1,9 +1,10 @@
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from datetime import datetime
 import os
+import requests
 from bson import ObjectId
 from core.model.models import MongoMetadata
-from services.dms.core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, ALFRESCO_URL, MONGO_CLIENT, logger
+from services.dms.core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, ALFRESCO_URL, MONGO_CLIENT, LOGGING_URL, logger
 
 router = APIRouter()
 
@@ -26,6 +27,15 @@ async def upload_file(file: UploadFile = File(...)):
             "uploaded_at": datetime.now().isoformat(),
             "alfresco_path": alfresco_path
         }
+
+        log_data = {
+            "user_name":"admin",
+            "action":"Upload",
+            "document_name":file.filename,
+            "document_id":file_node_id
+        }
+
+        requests.get(LOGGING_URL,log_data)
 
         db = MONGO_CLIENT["alfresco_files"]
         collection = db["files"]

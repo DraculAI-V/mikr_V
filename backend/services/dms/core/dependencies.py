@@ -21,6 +21,7 @@ ADMIN_PASSWORD = "admin"
 ADMIN_AUTH = (ADMIN_USERNAME, ADMIN_PASSWORD)
 CMIS_URL = f"{ALFRESCO_URL}/api/-default-/public/cmis/versions/1.1/atom"
 MONGO_CLIENT = MongoClient("mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.4.0")
+LOGGING_URL="http://localhost:8000/dms"
 
 headers = {
     "Authorization": "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode(),
