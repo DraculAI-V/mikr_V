@@ -14,6 +14,7 @@ libmagic
 pydantic
 pydantic_core
 PyPDF2
+python-docx
 python-magic
 python-multipart
 pymongo
@@ -21,6 +22,7 @@ requests
 requests-toolbelt
 sniffio
 starlette
+sumy
 typing_extensions
 urllib3
 uvicorn

@@ -4,7 +4,9 @@ from fastapi import HTTPException
 import base64
 import logging
 import PyPDF2
+import math
 import docx2txt
+import nltk
 import random
 from pathlib import Path
 import mimetypes
@@ -13,6 +15,9 @@ from logging.handlers import RotatingFileHandler
 from datetime import datetime
 from pymongo import MongoClient
 from cmislib.model import CmisClient
+from sumy.parsers.plaintext import PlaintextParser
+from sumy.nlp.tokenizers import Tokenizer
+from sumy.summarizers.lsa import LsaSummarizer
 
 ALFRESCO_URL = "http://127.0.0.1:80/alfresco"
 DOWNLOAD_FOLDER = os.path.expanduser("~/Downloads")
@@ -157,8 +162,89 @@ def get_file_metadata_from_db(node_id: str):
         "alfresco_path": file_metadata.get("alfresco_path", "N/A")
     }
 
+# def extract_file_summary(file_path: str, mime_type: str) -> Optional[str]:
+#     try:
+#         nltk.data.find('tokenizers/punkt')
+#     except LookupError:
+#         logging.warning("NLTK punkt tokenizer missing - downloading...")
+#         try:
+#             nltk.download('punkt', quiet=True)
+#         except Exception as e:
+#             logging.error(f"Failed to download NLTK data: {str(e)}")
+#             return None
+    
+#     try:
+#         # --- Text Extraction ---
+#         text = ""
+        
+#         # PDF files (first 20 pages max for performance)
+#         if mime_type == "application/pdf":
+#             try:
+#                 import PyPDF2
+#                 with open(file_path, "rb") as f:
+#                     reader = PyPDF2.PdfReader(f)
+#                     text = " ".join([
+#                         page.extract_text() 
+#                         for page in reader.pages[:20]  # Increased to 20 pages for larger docs
+#                         if page.extract_text()
+#                     ])
+#             except Exception as e:
+#                 logging.warning(f"PDF extraction error: {str(e)}")
+#                 return None
+        
+#         # Word documents (full content)
+#         elif mime_type in ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", 
+#                           "application/msword"]:
+#             try:
+#                 import docx2txt
+#                 text = docx2txt.process(file_path)
+#             except Exception as e:
+#                 logging.warning(f"DOCX extraction error: {str(e)}")
+#                 return None
+        
+#         # Plain text files (first 100k chars)
+#         elif mime_type.startswith("text/"):
+#             try:
+#                 with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+#                     text = f.read(100000)  # Increased to 100k characters for larger docs
+#             except Exception as e:
+#                 logging.warning(f"Text file read error: {str(e)}")
+#                 return None
+        
+#         # --- Text Validation ---
+#         text = text.strip()
+#         if not text or len(text.split()) < 50:  # Increased minimum to 50 words
+#             return None
+            
+#         # --- Dynamic Summary Length Calculation ---
+#         word_count = len(text.split())
+        
+#         # 3 sentences per 100 words, with 50-sentence cap
+#         sentences_count = min(
+#             math.ceil(word_count / 100 * 3),  # 3 sentences per 100 words
+#             50  # Absolute maximum
+#         )
+        
+#         # --- Summarization ---
+#         try:
+#             parser = PlaintextParser.from_string(text, Tokenizer("english"))
+#             summarizer = LsaSummarizer()
+            
+#             # Increased summary length parameters
+#             summary = summarizer(
+#                 parser.document, 
+#                 sentences_count=sentences_count
+#             )
+#             return " ".join([str(sentence) for sentence in summary]).strip()
+#         except Exception as e:
+#             logging.warning(f"Sumy summarization error: {str(e)}")
+#             return None
+            
+#     except Exception as e:
+#         logging.error(f"Unexpected error in extract_file_summary: {str(e)}")
+#         return None
+
 def extract_file_summary(file_path: str, mime_type: str) -> Optional[str]:
-    """Extract text summary from supported file types (PDF, DOCX, etc.)"""
     try:
         if mime_type == "application/pdf":
             with open(file_path, "rb") as f:

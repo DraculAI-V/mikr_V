@@ -91,37 +91,3 @@ def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collec
                 files_collection.insert_one(file_metadata)
             else:
                 logger.error(f"Failed to upload file '{item}' to Alfresco.")
-
-# def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collection, files_collection):
-#     for item in os.listdir(local_path):
-#         item_path = os.path.join(local_path, item)
-#         if os.path.isdir(item_path):
-#             new_folder_id = create_folder_in_alfresco(alfresco_parent_folder_id, item)
-            
-#             if new_folder_id:
-#                 folder_metadata = {
-#                     "node_id": new_folder_id,
-#                     "folder_name": item,
-#                     "path": item_path,
-#                     "created_at": datetime.now().isoformat()
-#                 }
-#                 folders_collection.insert_one(folder_metadata)
-                
-#                 clone_folder_structure(item_path, new_folder_id, folders_collection, files_collection)
-#         elif os.path.isfile(item_path):
-#             file_node_id = upload_file_to_alfresco(alfresco_parent_folder_id, item_path, item)
-            
-#             if file_node_id:
-#                 # logger.info(f"Uploaded file '{item}' with Node ID: {file_node_id} (Status Code: 201)")
-
-#                 alfresco_path=f"http://localhost/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{item}"
-                
-#                 file_metadata = {
-#                     "node_id": file_node_id,
-#                     "file_name": item,
-#                     "uploaded_at": datetime.now().isoformat(),
-#                     "alfresco_path": alfresco_path
-#                 }
-#                 files_collection.insert_one(file_metadata)
-#             else:
-#                 logger.error(f"Failed to upload file '{item}' to Alfresco.")
