@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException
 from pathlib import Path
 from fastapi.responses import FileResponse
+import requests
 import webbrowser
-from services.dms.core.dependencies import MONGO_CLIENT, fetch_file_from_alfresco, delete_node, logger
+from services.dms.core.dependencies import MONGO_CLIENT, ALFRESCO_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger
 
 
 router=APIRouter()
@@ -80,3 +81,58 @@ def delete_file_or_folder(node_id: str):
             "error": "Deletion process failed",
             "details": str(e)
         }
+    
+
+@router.delete("/delete-by-name/{file_name}")
+def delete_file_by_name(file_name: str):
+    try:
+        # Step 1: Find the file in MongoDB
+        db = MONGO_CLIENT["alfresco_files"]
+        collection = db["files"]
+        
+        file_record = collection.find_one({"file_name": file_name})
+        
+        if not file_record:
+            raise HTTPException(
+                status_code=404,
+                detail=f"File with name '{file_name}' not found in database"
+            )
+        
+        node_id = file_record["node_id"]
+        
+        # Step 2: Delete from Alfresco
+        delete_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}"
+        response = requests.delete(delete_url, headers=admin_headers)
+        
+        if response.status_code != 204:
+            raise HTTPException(
+                status_code=response.status_code,
+                detail=f"Failed to delete file from Alfresco: {response.text}"
+            )
+        
+        # Step 3: Delete from MongoDB
+        delete_result = collection.delete_one({"node_id": node_id})
+        
+        if delete_result.deleted_count == 0:
+            logger.warning(f"File deleted from Alfresco but MongoDB entry not found for node_id: {node_id}")
+            return {
+                "message": "File deleted from Alfresco but MongoDB entry not found",
+                "file_name": file_name,
+                "node_id": node_id
+            }
+        
+        logger.info(f"Successfully deleted file '{file_name}' (node_id: {node_id}) from both Alfresco and MongoDB")
+        return {
+            "message": "File deleted successfully from both Alfresco and MongoDB",
+            "file_name": file_name,
+            "node_id": node_id
+        }
+        
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        logger.error(f"Error deleting file by name '{file_name}': {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"An error occurred while deleting file: {str(e)}"
+        )

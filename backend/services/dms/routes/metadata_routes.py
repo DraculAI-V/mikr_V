@@ -1,10 +1,10 @@
 from fastapi import APIRouter, HTTPException, Path
 import requests
-from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, logger
+from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, logger, MONGO_CLIENT
 
 router = APIRouter()
 
-@router.get("/file-metadata/{node_id}", summary="Get metadata for a file by its node ID")
+@router.get("/all-file-alfresco-metadata/{node_id}", summary="Get metadata for a file by its node ID")
 def get_file_metadata(node_id: str = Path(..., description="The node ID of the file")):
     try:
         metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}"
@@ -63,3 +63,46 @@ def get_file_metadata(node_id: str = Path(..., description="The node ID of the f
     except requests.exceptions.RequestException as e:
         logger.error(f"Error fetching metadata for node ID '{node_id}': {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch metadata from Alfresco")
+    
+
+@router.get("/file-metadata/{file_name}", summary="Get all metadata for a file by its name from MongoDB")
+def get_file_metadata_by_name(file_name: str = Path(..., description="The name of the file to fetch metadata for")):
+    try:
+        db = MONGO_CLIENT["alfresco_files"]
+        collection = db["files"]
+        
+        file_metadata = collection.find_one({"file_name": file_name})
+        
+        if not file_metadata:
+            raise HTTPException(
+                status_code=404,
+                detail=f"File with name '{file_name}' not found in database"
+            )
+        
+        # Convert ObjectId to string and remove MongoDB's _id field
+        if "_id" in file_metadata:
+            file_metadata["id"] = str(file_metadata["_id"])
+            del file_metadata["_id"]
+        
+        # Also get the Alfresco metadata for completeness
+        if "node_id" in file_metadata:
+            alfresco_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_metadata['node_id']}"
+            alfresco_response = requests.get(alfresco_url, headers=admin_headers)
+            
+            if alfresco_response.status_code == 200:
+                file_metadata["alfresco_metadata"] = alfresco_response.json().get("entry", {})
+        
+        return file_metadata
+
+    except HTTPException as e:
+        raise e
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Error fetching Alfresco metadata for file '{file_name}': {e}")
+        # Return just the MongoDB data if Alfresco fetch fails
+        return file_metadata
+    except Exception as e:
+        logger.error(f"Error fetching metadata for file '{file_name}': {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"An error occurred while fetching metadata: {str(e)}"
+        )
