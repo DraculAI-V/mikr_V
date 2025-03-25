@@ -1,67 +1,13 @@
 import requests
 from fastapi import APIRouter, HTTPException, Query, Path as APIPath
 from pathlib import Path
-from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, headers, logger
+from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, headers, logger, get_file_metadata_from_db
 
 router=APIRouter()
 
-
-# @router.get("/list-folder/{folder_id}")
-# def list_folder_contents(
-#     folder_id: str = APIPath(..., description="The node ID of the folder")
-# ):
-#     list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
-
-#     try:
-#         response = requests.get(list_url, headers=headers)
-#         response.raise_for_status()
-#         data = response.json()
-
-#         folders = []
-#         files = []
-#         index=0
-
-#         for entry in data["list"]["entries"]:
-#             item = entry["entry"]
-#             if item["isFolder"]:
-#                 folders.append({
-#                     "name": item["name"],
-#                     "nodeId": item["id"]
-#                 })
-#             else:
-#                 index+=1
-#                 metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{item['id']}"
-#                 metadata_response = requests.get(metadata_url, headers=headers)
-#                 metadata_response.raise_for_status()
-#                 file_metadata = metadata_response.json()["entry"]
-
-#                 page = (index // 10) + 1
-
-#                 files.append({
-#                     "name": item["name"],
-#                     "nodeId": item["id"],
-#                     "fileType": Path(item["name"]).suffix.lower(),
-#                     "uploadDate": file_metadata["createdAt"],
-#                     "page": str(page)
-#                 })
-
-#         logger.info(f"Retrieved contents of folder: {folder_id} (Status Code: {response.status_code})")
-#         return {
-#             "folder_id": folder_id,
-#             "folders": folders,
-#             "files": files
-#         }
-
-#     except requests.exceptions.RequestException as e:
-#         logger.error(f"Error retrieving folder {folder_id}: {e}")
-#         return {
-#             "error": "Failed to fetch folder contents",
-#             "details": str(e)
-#         }
-
-
-@router.get("/list-folder/{folder_id}")
-def list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder (default: feb2ff9c-fa9f-441f-9457-6a8feae84b85)")):
+@router.get("/list-folder/")
+# def list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
+def list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
     list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
 
     try:
@@ -80,16 +26,24 @@ def list_folder_contents(folder_id: str = APIPath(..., description="The node ID 
                     "nodeId": item["id"]
                 })
             else:
-                metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{item['id']}"
-                metadata_response = requests.get(metadata_url, headers=headers)
-                metadata_response.raise_for_status()
-                file_metadata = metadata_response.json()["entry"]
+                file_type = Path(item["name"]).suffix.lower()[1:]
+                file_size = item.get("content", {}).get("sizeInBytes", 0)
+                
+                db_metadata = get_file_metadata_from_db(item["id"])
 
                 files.append({
-                    "name": item["name"],
-                    "nodeId": item["id"],
-                    "fileType": Path(item["name"]).suffix.lower()[1:],
-                    "uploadDate": file_metadata["createdAt"]
+                    "node_id": item["id"],
+                    "file_name": item["name"],
+                    "file_type": file_type,
+                    "file_size": file_size,
+                    "category": db_metadata["category"],
+                    "author": db_metadata["author"],
+                    "status": db_metadata["status"],
+                    "file_summary": db_metadata["file_summary"],
+                    "uploaded_at": db_metadata["uploaded_at"],
+                    "alfresco_path": db_metadata["alfresco_path"],
+                    "created_at": item.get("createdAt", ""),
+                    "modified_at": item.get("modifiedAt", "")
                 })
 
         logger.info(f"Retrieved contents of folder: {folder_id} (Status Code: {response.status_code})")
@@ -101,10 +55,53 @@ def list_folder_contents(folder_id: str = APIPath(..., description="The node ID 
 
     except requests.exceptions.RequestException as e:
         logger.error(f"Error retrieving folder {folder_id}: {e}")
-        return {
-            "error": "Failed to fetch folder contents",
-            "details": str(e)
-        }
+        raise HTTPException(status_code=500, detail="Failed to fetch folder contents")
+
+# @router.get("/list-folder/{folder_id}")
+# def list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder (default: feb2ff9c-fa9f-441f-9457-6a8feae84b85)")):
+#     list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
+
+#     try:
+#         response = requests.get(list_url, headers=headers)
+#         response.raise_for_status()
+#         data = response.json()
+
+#         folders = []
+#         files = []
+
+#         for entry in data["list"]["entries"]:
+#             item = entry["entry"]
+#             if item["isFolder"]:
+#                 folders.append({
+#                     "name": item["name"],
+#                     "nodeId": item["id"]
+#                 })
+#             else:
+#                 metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{item['id']}"
+#                 metadata_response = requests.get(metadata_url, headers=headers)
+#                 metadata_response.raise_for_status()
+#                 file_metadata = metadata_response.json()["entry"]
+
+#                 files.append({
+#                     "name": item["name"],
+#                     "nodeId": item["id"],
+#                     "fileType": Path(item["name"]).suffix.lower()[1:],
+#                     "uploadDate": file_metadata["createdAt"]
+#                 })
+
+#         logger.info(f"Retrieved contents of folder: {folder_id} (Status Code: {response.status_code})")
+#         return {
+#             "folder_id": folder_id,
+#             "folders": folders,
+#             "files": files
+#         }
+
+#     except requests.exceptions.RequestException as e:
+#         logger.error(f"Error retrieving folder {folder_id}: {e}")
+#         return {
+#             "error": "Failed to fetch folder contents",
+#             "details": str(e)
+#         }
     
 @router.get("/recursive-list-folder/{folder_id}")
 def recursive_list_folder_contents(

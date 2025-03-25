@@ -1,0 +1,64 @@
+2025-03-25 09:34:26,789 - INFO - Starting FastAPI server on port 4990...
+2025-03-25 10:21:14,835 - INFO - Starting FastAPI server on port 4990...
+2025-03-25 10:21:28,025 - INFO - Uploaded file 'pic4.jpg' with Node ID: aded141a-c4ad-40bb-a693-bd991dd86216 (Status Code: 201)
+2025-03-25 10:21:28,027 - ERROR - Upload error: 6 validation errors for MongoMetadata
+file_type
+  Field required [type=missing, input_value={'_id': '67e236509881e656...-bd991dd86216/pic4.jpg'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.10/v/missing
+file_size
+  Field required [type=missing, input_value={'_id': '67e236509881e656...-bd991dd86216/pic4.jpg'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.10/v/missing
+category
+  Field required [type=missing, input_value={'_id': '67e236509881e656...-bd991dd86216/pic4.jpg'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.10/v/missing
+author
+  Field required [type=missing, input_value={'_id': '67e236509881e656...-bd991dd86216/pic4.jpg'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.10/v/missing
+status
+  Field required [type=missing, input_value={'_id': '67e236509881e656...-bd991dd86216/pic4.jpg'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.10/v/missing
+mime_type
+  Field required [type=missing, input_value={'_id': '67e236509881e656...-bd991dd86216/pic4.jpg'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.10/v/missing
+2025-03-25 10:23:25,608 - INFO - Starting FastAPI server on port 4990...
+2025-03-25 10:23:36,885 - INFO - Uploaded file 'pic 2.jpg' with Node ID: 56ec3b2a-2e48-46c8-96e4-ca7f2a572f5c (Status Code: 201)
+2025-03-25 10:30:36,345 - INFO - Starting FastAPI server on port 4990...
+2025-03-25 10:33:37,792 - INFO - Uploaded file 'Maritime Interactive Knowledge Repository.docx' with Node ID: f83cc221-8d5a-4cd3-aa80-79d0ab495aa8 (Status Code: 201)
+2025-03-25 10:37:44,605 - INFO - Uploaded file 'Maritime Interactive Knowledge Repository.docx' with Node ID: e889a03c-a955-495d-934f-b42dec0ae479 (Status Code: 201)
+2025-03-25 10:39:27,293 - INFO - Uploaded file 'IM_NPR_English.pdf' with Node ID: d62891e9-12de-4b27-a882-1ca82ceb9f52 (Status Code: 201)
+2025-03-25 10:40:28,928 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 10:41:18,828 - INFO - Cloning folder structure from '/home/himashakti/Documents/5' to Alfresco...
+2025-03-25 10:41:19,843 - INFO - Uploaded file '20250319062740459.wav' with Node ID: e51c88a2-24ad-4271-8f19-997ac847bc54 (Status Code: 201)
+2025-03-25 10:41:20,044 - INFO - Uploaded file 'IM_NPR_English.pdf' with Node ID: 1f816482-0955-4e5f-b4cc-0ef46218050d (Status Code: 201)
+2025-03-25 10:41:20,170 - INFO - Uploaded file 'prompt.txt' with Node ID: a760e25a-198c-49cd-8a87-3a52a90379c8 (Status Code: 201)
+2025-03-25 10:41:20,263 - INFO - Uploaded file 'gpg.txt' with Node ID: faa87e6d-8aad-4ad1-871c-4f28f9148dd9 (Status Code: 201)
+2025-03-25 10:41:20,353 - INFO - Uploaded file 'Jan rep.ods' with Node ID: 6e106a1d-f0b8-4897-85db-c8921dcc3122 (Status Code: 201)
+2025-03-25 10:41:20,550 - INFO - Uploaded file 'aero_india.png' with Node ID: 288742e1-c5ba-439a-9a4f-278e9eecc7a2 (Status Code: 201)
+2025-03-25 10:49:22,474 - INFO - Cloning folder structure from '/home/himashakti/Documents/5' to Alfresco...
+2025-03-25 10:49:23,360 - INFO - Uploaded file '20250319062740459.wav' with Node ID: 25e34dd5-b6cc-4e8f-933c-53f7c9e7d4cd (Status Code: 201)
+2025-03-25 10:49:23,601 - INFO - Uploaded file 'IM_NPR_English.pdf' with Node ID: 82af33c3-7e58-4c91-89d3-0c02e7cd3866 (Status Code: 201)
+2025-03-25 10:49:23,701 - INFO - Uploaded file 'prompt.txt' with Node ID: e405612e-e910-4fe2-afed-c685eb3518ab (Status Code: 201)
+2025-03-25 10:49:23,797 - INFO - Uploaded file 'gpg.txt' with Node ID: a476280f-5078-4866-b92e-a059fc314e3d (Status Code: 201)
+2025-03-25 10:49:23,888 - INFO - Uploaded file 'Jan rep.ods' with Node ID: 1f476ab6-f74b-4640-9110-989246ea9a17 (Status Code: 201)
+2025-03-25 10:49:24,066 - INFO - Uploaded file 'aero_india.png' with Node ID: bb7a9eb8-7200-4f7a-b212-6f21bd75c476 (Status Code: 201)
+2025-03-25 10:52:12,077 - INFO - Starting FastAPI server on port 4990...
+2025-03-25 10:52:29,810 - INFO - Cloning folder structure from '/home/himashakti/Documents/5' to Alfresco...
+2025-03-25 10:52:30,676 - INFO - Uploaded file '20250319062740459.wav' with Node ID: d3ed63df-edc7-4915-aa9b-bfa21ff71724 (Status Code: 201)
+2025-03-25 10:52:30,912 - INFO - Uploaded file 'IM_NPR_English.pdf' with Node ID: 2034fc2a-203b-4932-8502-27f62213b999 (Status Code: 201)
+2025-03-25 10:52:31,017 - INFO - Uploaded file 'prompt.txt' with Node ID: 246fd267-f6e9-4dcd-aad9-943942601ee8 (Status Code: 201)
+2025-03-25 10:52:31,119 - INFO - Uploaded file 'gpg.txt' with Node ID: 3ef09708-cee3-4e03-a7ac-8db28a74031f (Status Code: 201)
+2025-03-25 10:52:31,214 - INFO - Uploaded file 'Jan rep.ods' with Node ID: c5e926d2-5593-4e21-9e45-0468b1b49f77 (Status Code: 201)
+2025-03-25 10:52:31,381 - INFO - Uploaded file 'aero_india.png' with Node ID: 0cdea1c7-777b-4b90-b549-958b5b07a7a2 (Status Code: 201)
+2025-03-25 10:53:01,548 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:09:15,493 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:10:47,741 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:16:37,331 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:24:43,948 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:24:46,030 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:24:50,114 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:24:57,221 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:24:58,318 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:25:00,447 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:25:04,543 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:29:45,301 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)
+2025-03-25 11:30:19,400 - INFO - Retrieved contents of folder: feb2ff9c-fa9f-441f-9457-6a8feae84b85 (Status Code: 200)

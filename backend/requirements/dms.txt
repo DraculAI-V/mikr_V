@@ -4,13 +4,17 @@ certifi
 charset-normalizer
 click
 cmislib
+docx2txt
 exceptiongroup
 fastapi
 h11
 idna
 iso8601
+libmagic
 pydantic
 pydantic_core
+PyPDF2
+python-magic
 python-multipart
 pymongo
 requests

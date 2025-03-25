@@ -3,8 +3,12 @@ import requests
 from fastapi import HTTPException
 import base64
 import logging
+import PyPDF2
+import docx2txt
+import random
 from pathlib import Path
 import mimetypes
+from typing import Optional
 from logging.handlers import RotatingFileHandler
 from datetime import datetime
 from pymongo import MongoClient
@@ -131,6 +135,45 @@ def delete_node(node_id):
     logging.info(f"Delete response: {response.status_code}")
     return response.status_code, response.text
 
+def get_file_metadata_from_db(node_id: str):
+    db = MONGO_CLIENT["alfresco_files"]
+    collection = db["files"]
+    file_metadata = collection.find_one({"node_id": node_id})
+    
+    if not file_metadata:
+        return {
+            "category": "N/A",
+            "author": "N/A",
+            "status": random.choice(["trained", "untrained"]),
+            "file_summary": "N/A"
+        }
+    
+    return {
+        "category": file_metadata.get("category", "N/A"),
+        "author": file_metadata.get("author", "N/A"),
+        "status": file_metadata.get("status", random.choice(["trained", "untrained"])),
+        "file_summary": file_metadata.get("file_summary", "N/A"),
+        "uploaded_at": file_metadata.get("uploaded_at", datetime.now().isoformat()),
+        "alfresco_path": file_metadata.get("alfresco_path", "N/A")
+    }
+
+def extract_file_summary(file_path: str, mime_type: str) -> Optional[str]:
+    """Extract text summary from supported file types (PDF, DOCX, etc.)"""
+    try:
+        if mime_type == "application/pdf":
+            with open(file_path, "rb") as f:
+                reader = PyPDF2.PdfReader(f)
+                text = " ".join([page.extract_text() for page in reader.pages[:3]])
+                return text[:500]
+        elif mime_type in ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", 
+                          "application/msword"]:
+            text = docx2txt.process(file_path)
+            return text[:500]
+        return None
+    except Exception as e:
+        logger.error(f"Error extracting file summary: {str(e)}")
+        return None
+
 __all__=[
     "logger",
     "ALFRESCO_URL",
@@ -145,5 +188,7 @@ __all__=[
     "create_folder_in_alfresco",
     "upload_file_to_alfresco",
     "fetch_file_from_alfresco",
-    "delete_node"
+    "delete_node",
+    "get_file_metadata_from_db",
+    "extract_file_summary"
 ]
