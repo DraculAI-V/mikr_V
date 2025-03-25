@@ -1,0 +1,5 @@
+fastapi-users 
+fastapi-users-db-beanie
+beanie 
+motor
+uvicorn
