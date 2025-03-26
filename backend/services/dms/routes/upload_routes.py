@@ -40,8 +40,18 @@ async def upload_file(file: UploadFile = File(...)):
             "file_summary": file_summary,
             "uploaded_at": datetime.now().isoformat(),
             "alfresco_path": alfresco_path,
-            # "mime_type": mime_type
+            "mime_type": mime_type
         }
+
+        log_data= {
+            "user_name":"Admin",
+            "action":"Upload",
+            "document_name":file.filename,
+            "document_id":file_node_id
+        }
+
+        response=requests.get(LOGGING_URL,params=log_data)
+        print(response.status_code)
 
         db = MONGO_CLIENT["alfresco_files"]
         collection = db["files"]

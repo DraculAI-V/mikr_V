@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException
 from pathlib import Path
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 import requests
 import webbrowser
-from services.dms.core.dependencies import MONGO_CLIENT, ALFRESCO_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger
+from services.dms.core.dependencies import MONGO_CLIENT, ALFRESCO_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger, LOGGING_URL
 
 
 router=APIRouter()
@@ -28,6 +29,107 @@ def get_file(node_id: str):
 
     except HTTPException as e:
         return {"error": str(e.detail)}
+    
+@router.get("/get-file-by-name/{file_name}")
+async def get_file_by_name(file_name: str):
+
+    try:
+        db = MONGO_CLIENT["alfresco_files"]
+        file_record = db.files.find_one(
+            {"file_name": file_name},
+            sort=[("uploaded_at", -1)]  # Get most recent if duplicates exist
+        )
+        
+        if not file_record:
+            raise HTTPException(
+                status_code=404,
+                detail=f"File '{file_name}' not found in database"
+            )
+
+        node_id = file_record["node_id"]
+
+        file_path, content_type = fetch_file_from_alfresco(node_id)
+        
+        if content_type.startswith("image/") or content_type.startswith("text/") or content_type == "application/pdf":
+            webbrowser.open(file_path)
+
+        filename = Path(file_path).name
+
+        headers = {}
+        if content_type == "application/pdf":
+            headers["Content-Disposition"] = f'inline; filename="{filename}"'
+
+        return FileResponse(file_path, media_type=content_type, filename=filename, headers=headers)
+
+        # if content_type.startswith(("image/", "text/")) or content_type == "application/pdf":
+        #     webbrowser.open(file_path)
+
+        # return FileResponse(
+        #     file_path,
+        #     media_type=content_type,
+        #     filename=file_name,
+        #     headers={
+        #         "Content-Disposition": f'inline; filename="{file_name}"'
+        #     }
+        # )
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        logger.error(f"Error retrieving file '{file_name}': {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Internal server error: {str(e)}"
+        )
+
+# class FileDisplayResponse(BaseModel):
+#     file_name: str
+#     display_url: str
+#     node_id: str
+#     found_in_db: bool
+
+# @router.get("/get-file-display-url/{file_name}", response_model=FileDisplayResponse)
+# def get_file_display_url(file_name: str):
+#     """
+#     Returns a URL to display the file in Alfresco's viewer UI
+#     """
+    
+#     try:
+#         db = MONGO_CLIENT["alfresco_files"]
+#         file_record = db.files.find_one(
+#             {"file_name": file_name},
+#             sort=[("uploaded_at", -1)]  # Get most recent
+#         )
+        
+#         if not file_record:
+#             return FileDisplayResponse(
+#                 file_name=file_name,
+#                 display_url="",
+#                 node_id="",
+#                 found_in_db=False
+#             )
+
+#         node_id = file_record["node_id"]
+        
+#         # Alfresco Share direct preview URL format
+#         display_url = (
+#             f"http://192.168.1.36:80/share/proxy/alfresco/slingshot/node/content/"
+#             f"workspace/SpacesStore/{node_id}/{file_name}"
+#         )
+        
+#         return FileDisplayResponse(
+#             file_name=file_name,
+#             display_url=display_url,
+#             node_id=node_id,
+#             found_in_db=True
+#         )
+ 
+#     except Exception as e:
+#         logger.error(f"Error generating display URL: {str(e)}")
+#         raise HTTPException(
+#             status_code=500,
+#             detail="Failed to generate file display URL"
+#         )
 
 
 @router.delete("/delete/{node_id}")
@@ -42,10 +144,23 @@ def delete_file_or_folder(node_id: str):
                 db = MONGO_CLIENT["alfresco_files"]
                 collection = db["files"]
                 
+                file_data=collection.find_one({"node_id": node_id})
                 result = collection.delete_one({"node_id": node_id})
 
                 if result.deleted_count == 1:
                     logger.info(f"MongoDB entry deleted for Node ID '{node_id}'")
+
+                    file_name = file_data.get("file_name", "File name not found")
+                    log_data= {
+                        "user_name":"Admin",
+                        "action":"Delete",
+                        "document_name":file_name,
+                        "document_id":node_id
+                    }
+
+                    response=requests.get(LOGGING_URL,params= log_data)
+                    print(response.status_code)
+
                     return {
                         "message": "File deleted from both Alfresco and MongoDB",
                         "node_id": node_id,

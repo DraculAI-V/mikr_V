@@ -86,7 +86,7 @@ def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collec
                     "file_summary": file_summary,
                     "uploaded_at": datetime.now().isoformat(),
                     "alfresco_path": alfresco_path,
-                    # "mime_type": mime_type
+                    "mime_type": mime_type
                 }
                 files_collection.insert_one(file_metadata)
             else:
