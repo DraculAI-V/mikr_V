@@ -30,9 +30,9 @@ logger.setLevel(logging.INFO)
 logger.addHandler(monthly_handler)
 logger.addHandler(last_30_days_handler)
 
-app = APIRouter()
+router = APIRouter()
 
-@app.get("/search")
+@router.get("/search_logs")
 def log_user_query(user_name, query):
     """Logs user queries with timestamp."""
     log_message = f"User: {user_name} | Query: {query} "
@@ -41,7 +41,7 @@ def log_user_query(user_name, query):
 def cleanup_old_logs():
     """Deletes logs older than one year for the same month."""
     last_year = (current_date - timedelta(days=365)).strftime("%Y_%m")  # Example: "2023_03"
-    old_log_filename = f"{LOG_DIR}/logs_{last_year}.log"
+    old_log_filename = f"{LOG_DIR}/search_logs_{last_year}.log"
 
     if os.path.exists(old_log_filename):
         os.remove(old_log_filename)
