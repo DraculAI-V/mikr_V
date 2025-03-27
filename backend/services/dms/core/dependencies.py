@@ -19,7 +19,7 @@ from sumy.parsers.plaintext import PlaintextParser
 from sumy.nlp.tokenizers import Tokenizer
 from sumy.summarizers.lsa import LsaSummarizer
 
-ALFRESCO_URL = "http://192.168.1.36:80/alfresco"
+ALFRESCO_URL = "http://192.168.1.33:80/alfresco"
 DOWNLOAD_FOLDER = os.path.expanduser("~/Downloads")
 USERNAME = "BSTC"
 PASSWORD = "@bstc123"

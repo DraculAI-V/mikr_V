@@ -82,59 +82,11 @@ async def get_file_by_name(file_name: str):
             detail=f"Internal server error: {str(e)}"
         )
 
-# class FileDisplayResponse(BaseModel):
-#     file_name: str
-#     display_url: str
-#     node_id: str
-#     found_in_db: bool
-
-# @router.get("/get-file-display-url/{file_name}", response_model=FileDisplayResponse)
-# def get_file_display_url(file_name: str):
-#     """
-#     Returns a URL to display the file in Alfresco's viewer UI
-#     """
-    
-#     try:
-#         db = MONGO_CLIENT["alfresco_files"]
-#         file_record = db.files.find_one(
-#             {"file_name": file_name},
-#             sort=[("uploaded_at", -1)]  # Get most recent
-#         )
-        
-#         if not file_record:
-#             return FileDisplayResponse(
-#                 file_name=file_name,
-#                 display_url="",
-#                 node_id="",
-#                 found_in_db=False
-#             )
-
-#         node_id = file_record["node_id"]
-        
-#         # Alfresco Share direct preview URL format
-#         display_url = (
-#             f"http://192.168.1.36:80/share/proxy/alfresco/slingshot/node/content/"
-#             f"workspace/SpacesStore/{node_id}/{file_name}"
-#         )
-        
-#         return FileDisplayResponse(
-#             file_name=file_name,
-#             display_url=display_url,
-#             node_id=node_id,
-#             found_in_db=True
-#         )
- 
-#     except Exception as e:
-#         logger.error(f"Error generating display URL: {str(e)}")
-#         raise HTTPException(
-#             status_code=500,
-#             detail="Failed to generate file display URL"
-#         )
-
 
 @router.delete("/delete/{node_id}")
 def delete_file_or_folder(node_id: str):
     try:
+        # Attempt to delete the node from Alfresco
         status_code, response_text = delete_node(node_id)
         
         if status_code == 204:
@@ -142,42 +94,65 @@ def delete_file_or_folder(node_id: str):
             
             try:
                 db = MONGO_CLIENT["alfresco_files"]
-                collection = db["files"]
+                file_collection = db["files"]
+                folder_collection = db["folders"]
                 
-                file_data=collection.find_one({"node_id": node_id})
-                result = collection.delete_one({"node_id": node_id})
-
-                if result.deleted_count == 1:
-                    logger.info(f"MongoDB entry deleted for Node ID '{node_id}'")
-
-                    file_name = file_data.get("file_name", "File name not found")
-                    log_data= {
-                        "user_name":"Admin",
-                        "action":"Delete",
-                        "document_name":file_name,
-                        "document_id":node_id
-                    }
-
-                    response=requests.get(LOGGING_URL,params= log_data)
-                    print(response.status_code)
-
-                    return {
-                        "message": "File deleted from both Alfresco and MongoDB",
-                        "node_id": node_id,
-                        "mongo_deletion": "success"
-                    }
-                else:
-                    logger.warning(f"No MongoDB entry found for Node ID '{node_id}'")
-                    return {
-                        "message": "File deleted from Alfresco but no MongoDB entry found",
-                        "node_id": node_id,
-                        "mongo_deletion": "not_found"
-                    }
+                # Check if the node is a folder by searching the folder collection
+                folder_data = folder_collection.find_one({"node_id": node_id})
+                
+                if folder_data:
+                    # If it's a folder, delete it from the 'folders' collection
+                    result = folder_collection.delete_one({"node_id": node_id})
                     
+                    if result.deleted_count == 1:
+                        logger.info(f"Folder deleted from MongoDB for Node ID '{node_id}'")
+                        return {
+                            "message": "Folder deleted from both Alfresco and MongoDB",
+                            "node_id": node_id,
+                            "mongo_deletion": "success"
+                        }
+                    else:
+                        logger.warning(f"Failed to delete folder from MongoDB for Node ID '{node_id}'")
+                        return {
+                            "message": "Folder deleted from Alfresco but MongoDB folder entry not found",
+                            "node_id": node_id,
+                            "mongo_deletion": "not_found"
+                        }
+                else:
+                    # If it's not a folder, treat it as a file
+                    file_data = file_collection.find_one({"node_id": node_id})
+                    result = file_collection.delete_one({"node_id": node_id})
+
+                    if result.deleted_count == 1:
+                        logger.info(f"File deleted from MongoDB for Node ID '{node_id}'")
+                        file_name = file_data.get("file_name", "File name not found")
+                        log_data = {
+                            "user_name": "Admin",
+                            "action": "Delete",
+                            "document_name": file_name,
+                            "document_id": node_id
+                        }
+
+                        response = requests.get(LOGGING_URL, params=log_data)
+                        logger.info(f"Logging response status: {response.status_code}")
+
+                        return {
+                            "message": "File deleted from both Alfresco and MongoDB",
+                            "node_id": node_id,
+                            "mongo_deletion": "success"
+                        }
+                    else:
+                        logger.warning(f"No MongoDB entry found for Node ID '{node_id}'")
+                        return {
+                            "message": "File deleted from Alfresco but no MongoDB entry found",
+                            "node_id": node_id,
+                            "mongo_deletion": "not_found"
+                        }
+                
             except Exception as mongo_error:
                 logger.error(f"Alfresco deletion succeeded but MongoDB failed for {node_id}: {str(mongo_error)}")
                 return {
-                    "message": "File deleted from Alfresco but MongoDB cleanup failed",
+                    "message": "File/folder deleted from Alfresco but MongoDB cleanup failed",
                     "node_id": node_id,
                     "error": str(mongo_error)
                 }

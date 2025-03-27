@@ -6,8 +6,8 @@ from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, headers,
 router=APIRouter()
 
 @router.get("/list-folder/")
-# def list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
 def list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
+# def list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
     list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
 
     try:
@@ -23,7 +23,7 @@ def list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
             if item["isFolder"]:
                 folders.append({
                     "name": item["name"],
-                    "nodeId": item["id"]
+                    "node_id": item["id"]
                 })
             else:
                 file_type = Path(item["name"]).suffix.lower()[1:]
@@ -58,8 +58,8 @@ def list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
         raise HTTPException(status_code=500, detail="Failed to fetch folder contents")
 
 @router.get("/recursive-list-folder/")
-# def recursive_list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
 def recursive_list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
+# def recursive_list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
     try:
         def fetch_contents_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
@@ -117,50 +117,41 @@ def recursive_list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b
 
 
 @router.get("/last-uploaded-file/{folder_id}")
-def get_last_uploaded_file(folder_id: str = APIPath(..., description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)")):
+def get_last_uploaded_file(folder_id: str = APIPath(..., description="The node ID of the folder")):
     try:
         folder_contents = list_folder_contents(folder_id)
         
-        if "files" not in folder_contents:
-            raise HTTPException(status_code=404, detail="No files found in the folder")
-
-        files = folder_contents["files"]
-
-        if not files:
+        if not folder_contents.get("files"):
             raise HTTPException(status_code=404, detail="No files found in the folder")
 
         files_with_metadata = []
-        for file_info in files:
-            metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_info['nodeId']}"
-            metadata_response = requests.get(metadata_url, headers=headers)
-            
-            if metadata_response.status_code == 200:
-                file_metadata = metadata_response.json()["entry"]
+        for file_info in folder_contents["files"]:
+            try:
+                db_metadata = get_file_metadata_from_db(file_info["node_id"])
                 files_with_metadata.append({
-                    "node_id": file_info["nodeId"],
-                    "name": file_info["name"],
-                    "fileType": Path(file_info["name"]).suffix.lower()[1:],
-                    "created_at": file_metadata["createdAt"]
+                    "node_id": file_info["node_id"],
+                    "file_name": file_info["file_name"],
+                    "file_type": file_info["file_type"],
+                    "uploaded_at": db_metadata["uploaded_at"],
+                    "created_at": file_info["created_at"]
                 })
+            except KeyError as e:
+                logger.warning(f"Skipping file due to missing field: {e}")
+                continue
 
-        # Sort files by creation date in descending order
-        files_with_metadata.sort(key=lambda x: x["created_at"], reverse=True)
+        if not files_with_metadata:
+            raise HTTPException(status_code=404, detail="No valid files found")
 
-        # The first file in the sorted list is the last uploaded file
-        last_uploaded_file = files_with_metadata[0]
+        # Sort by uploaded_at from MongoDB
+        files_with_metadata.sort(key=lambda x: x["uploaded_at"], reverse=True)
 
-        return {
-            "node_id": last_uploaded_file["node_id"],
-            "name": last_uploaded_file["name"],
-            "fileType": Path(last_uploaded_file["name"]).suffix.lower()[1:],
-            "created_at": last_uploaded_file["created_at"]
-        }
+        return files_with_metadata[0]
 
     except HTTPException as e:
         raise e
     except Exception as e:
         logger.error(f"Error fetching last uploaded file: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error")
+        raise HTTPException(status_code=500, detail=str(e))
     
 
 @router.get("/last-n-uploaded-files/{folder_id}")
@@ -181,15 +172,15 @@ def get_last_n_uploaded_files(
 
         files_with_metadata = []
         for file_info in files:
-            metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_info['nodeId']}"
+            metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_info['node_id']}"
             metadata_response = requests.get(metadata_url, headers=headers)
             
             if metadata_response.status_code == 200:
                 file_metadata = metadata_response.json()["entry"]
                 files_with_metadata.append({
-                    "node_id": file_info["nodeId"],
-                    "name": file_info["name"],
-                    "fileType": Path(file_info["name"]).suffix.lower()[1:],
+                    "node_id": file_info["node_id"],
+                    "file_name": file_info["file_name"],
+                    "fileType": Path(file_info["file_name"]).suffix.lower()[1:],
                     "created_at": file_metadata["createdAt"]
                 })
 
@@ -297,7 +288,7 @@ def get_files_by_type(
 
         filtered_files = []
         for file_info in files:
-            metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_info['nodeId']}"
+            metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_info['node_id']}"
             metadata_response = requests.get(metadata_url, headers=headers)
 
             if metadata_response.status_code == 200:
@@ -307,7 +298,7 @@ def get_files_by_type(
 
                 if Path(file_name).suffix.lower() == f".{file_type.lower()}":
                     filtered_files.append({
-                        "node_id": file_info["nodeId"],
+                        "node_id": file_info["node_id"],
                         "name": file_name,
                         "fileType": Path(file_name).suffix.lower()[1:],
                         "created_at": file_metadata["createdAt"],
@@ -331,14 +322,14 @@ def get_files_by_type(
 
 
 @router.get("/recursive-files-by-type/{folder_id}")
-# def get_recursive_files_by_type(
-#     folder_id: str = APIPath(..., description="The node ID of the folder"),
-#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
-# ):
 def get_recursive_files_by_type(
     folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85",
     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
 ):
+# def get_recursive_files_by_type(
+#     folder_id: str = APIPath(..., description="The node ID of the folder"),
+#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
+# ):
     try:
         def fetch_files_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
@@ -448,48 +439,3 @@ def get_files_by_creator(creator: str):
     except requests.exceptions.RequestException as e:
         logger.error(f"Error retrieving files for creator '{creator}': {e}")
         raise HTTPException(status_code=500, detail=f"Failed to retrieve files for creator '{creator}'")
-
-
-# @router.get("/files-by-creator/{creator}")
-# def get_files_by_creator(creator: str):
-
-#     search_url = f"{ALFRESCO_URL}/api/-default-/public/search/versions/1/search"
-#     payload = {
-#         "query": {
-#             "language": "afts",
-#             "query": f"cm:creator:\"{creator}\""
-#         },
-#         "paging": {
-#             "maxItems": 100,
-#             "skipCount": 0
-#         },
-#         "include": ["properties"]
-#     }
-
-#     try:
-#         response = requests.post(search_url, headers=admin_headers, json=payload)
-#         response.raise_for_status()
-#         results = response.json()
-#         files = []
-
-#         if results["list"]["pagination"]["count"] > 0:
-#             for entry in results["list"]["entries"]:
-#                 item = entry["entry"]
-#                 if item.get("isFile", False):
-#                     files.append({
-#                         "node_id": item["id"],
-#                         "name": item["name"],
-#                         "created_at": item["createdAt"],
-#                         "modified_at": item["modifiedAt"],
-#                         "mime_type": item.get("content", {}).get("mimeType", "unknown"),
-#                         "size": item.get("content", {}).get("sizeInBytes", 0)
-#                     })
-
-#         return {
-#             "creator": creator,
-#             "files": files
-#         }
-
-#     except requests.exceptions.RequestException as e:
-#         logger.error(f"Error retrieving files for creator '{creator}': {e}")
-#         raise HTTPException(status_code=500, detail=f"Failed to retrieve files for creator '{creator}'")

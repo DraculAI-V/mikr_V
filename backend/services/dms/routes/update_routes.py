@@ -16,7 +16,7 @@ class FileMetadataUpdate(BaseModel):
     status: Optional[str] = None
     file_summary: Optional[str] = None
     alfresco_path: Optional[str] = None
-    additional_fields: Optional[Dict[str, Any]] = None
+    additionalAttributes: Optional[Dict[str, Any]] = None
 
 @router.put("/update-data/{file_name}")
 async def update_file_metadata_by_name(
@@ -60,8 +60,8 @@ async def update_file_metadata_by_name(
             update_dict["alfresco_path"] = update_data.alfresco_path
         
         # Additional custom fields
-        if update_data.additional_fields:
-            for field, value in update_data.additional_fields.items():
+        if update_data.additionalAttributes:
+            for field, value in update_data.additionalAttributes.items():
                 update_dict[field] = value
         
         if not update_dict:

@@ -1,5 +1,5 @@
 import os
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from datetime import datetime
 import magic
@@ -8,6 +8,45 @@ from typing import Optional
 from services.dms.core.dependencies import create_folder_in_alfresco, PARENT_FOLDER_NODE_ID, logger, ALFRESCO_URL, MONGO_CLIENT, upload_file_to_alfresco, extract_file_summary
 
 router = APIRouter()
+
+
+@router.post("/create-folder/", summary="Create a folder in alfresco")
+def create_folder(
+    parent_name : str = Query(...,description="The name of the parent folder"),
+    folder_name : str = Query(...,description="The name of the folder to be created")
+):
+    db = MONGO_CLIENT["alfresco_files"]
+    folders_collection = db["folders"]
+
+    if parent_name=="root":
+        parent_id=PARENT_FOLDER_NODE_ID
+    
+    else:
+        folder_record = folders_collection.find_one({"folder_name":parent_name})
+
+        if not folder_record:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Folder with name '{parent_name}' not found in database"
+            )
+        parent_id=folder_record["node_id"]
+
+    folder_id=create_folder_in_alfresco(parent_id,folder_name)
+    if not folder_id:
+        logger.error("Failed to ceate folder in Alfesco")
+        return {"error": "Failed to create folder structure in Alfresco."}
+    
+    folder_metadata= {
+        "node_id":folder_id,
+        "folder_name":folder_name,
+        "created_at":datetime.now().isoformat()
+    }
+
+    folders_collection.insert_one(folder_metadata)
+
+    return {"message":f"Created folder '{folder_name}' with Node ID {folder_id}"}
+
+
 
 class FolderCloneRequest(BaseModel):
     folder_path: str
@@ -32,7 +71,7 @@ def clone_folder(request: FolderCloneRequest):
             folder_metadata = {
                 "node_id": root_folder_id,
                 "folder_name": root_folder_name,
-                "path": request.folder_path,
+                # "path": request.folder_path,
                 "created_at": datetime.now().isoformat()
             }
             folders_collection.insert_one(folder_metadata)
