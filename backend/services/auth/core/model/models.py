@@ -3,7 +3,7 @@ from fastapi_users_db_beanie.access_token import BeanieBaseAccessToken
 from beanie import Document
 from pymongo import ASCENDING, IndexModel
 
-from config.auth import auth_settings
+from config import auth_settings
 
 class User(BeanieBaseUser, Document):
     email : str

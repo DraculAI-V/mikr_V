@@ -1,7 +1,7 @@
 import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from services.dms.core.dependencies import ALFRESCO_URL, admin_headers
+from core.dependencies import ALFRESCO_URL, admin_headers
 
 router = APIRouter()
 

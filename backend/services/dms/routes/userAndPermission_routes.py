@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Query, HTTPException
 import requests
-from services.dms.core.dependencies import ALFRESCO_URL, ADMIN_AUTH, admin_headers, extract_uuid, logger
+from core.dependencies import ALFRESCO_URL, ADMIN_AUTH, admin_headers, extract_uuid, logger
 
 router=APIRouter()
 

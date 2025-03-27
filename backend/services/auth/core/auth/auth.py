@@ -7,8 +7,8 @@ from fastapi.responses import JSONResponse
 from beanie import BeanieObjectId,exceptions
 
 
-from services.auth.core.auth.bearer import MyBearerTransport
-from services.auth.core.schema.schemas import UserResponse
+from core.auth.bearer import MyBearerTransport
+from core.schema.schemas import UserResponse
 from fastapi_users import models,exceptions
 from fastapi_users.authentication import AuthenticationBackend, Strategy
 from fastapi_users.manager import BaseUserManager, UserManagerDependency
@@ -17,13 +17,13 @@ from fastapi_users.router.common import ErrorCode, ErrorModel
 from fastapi_users import schemas
 from fastapi_users import FastAPIUsers
 
-from services.auth.core.auth.bearer import MyBearerTransport
-from services.auth.core.schema.schemas import UserResponse, Credentials
-from config.auth import auth_settings
-from services.auth.core.user.userManager import get_user_manager
-from services.auth.core.dependencies import get_database_strategy, get_refresh_database_strategy
-from services.auth.core.model.models import RefreshToken, User
-from services.auth.core.auth.backend import AuthBackend 
+from core.auth.bearer import MyBearerTransport
+from core.schema.schemas import UserResponse, Credentials
+from config import auth_settings
+from core.user.userManager import get_user_manager
+from core.dependencies import get_database_strategy, get_refresh_database_strategy
+from core.model.models import RefreshToken, User
+from core.auth.backend import AuthBackend 
 
 
 logger = logging.getLogger(__name__)

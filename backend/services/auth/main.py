@@ -15,15 +15,15 @@ from fastapi.staticfiles import StaticFiles
 from beanie import init_beanie
 from contextlib import asynccontextmanager
 
-from config.auth import database
+from config import database
 from pydantic import ValidationError
-from services.auth.core.model.models import AccessToken, RefreshToken, User
-from services.auth.routes.routes import router as user_routes
-from services.auth.core.auth.auth import router as auth_routers
+from core.model.models import AccessToken, RefreshToken, User
+from routes.routes import router as user_routes
+from core.auth.auth import router as auth_routers
 # from app.core.auth.auth import router as auth_routers
 
 
-from services.auth.core.dependencies import initialize as database_initialize
+from core.dependencies import initialize as database_initialize
 
 
 
@@ -52,7 +52,7 @@ async def lifespan(app : FastAPI):
         logging.critical("MongoDB Initialization failed: %s", e)
 
     
-    await database_initialize()
+    # await database_initialize()
     logging.info("Server Started")
 
     yield

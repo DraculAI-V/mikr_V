@@ -4,8 +4,9 @@ from pathlib import Path
 from motor.motor_asyncio import AsyncIOMotorClient
 
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
 ENV_PATH = BASE_DIR / "deployment/envs/auth.env"
+print(ENV_PATH)
 
 class MongoSettings(BaseSettings):
     mongo_url : str = Field(alias='MONGO_URL')

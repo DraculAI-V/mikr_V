@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Path
 import requests
-from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, logger, MONGO_CLIENT
+from core.dependencies import ALFRESCO_URL, admin_headers, logger, MONGO_CLIENT
 
 router = APIRouter()
 

@@ -6,9 +6,9 @@ import os
 from fastapi_users.authentication.strategy.db import AccessTokenDatabase, DatabaseStrategy
 from fastapi_users_db_beanie.access_token import BeanieAccessTokenDatabase
 
-from services.auth.core.model.models import AccessToken, RefreshToken, User  
-from config.auth import setting
-from config.auth import auth_settings
+from core.model.models import AccessToken, RefreshToken, User  
+from config import setting
+from config import auth_settings
 
 # DATABASE_URL = os.getenv("DATABASE_URL", "mongodb://localhost:27017/")
 

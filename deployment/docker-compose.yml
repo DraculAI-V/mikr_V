@@ -1,8 +1,30 @@
+# version: "3.8"
+# services:
+#   mongodb:
+#     image: mongo:latest
+#     command: mongod --port 1023 #--config /etc/mongod.conf 
+#     restart: always
+#     # restart: on-failure
+#     environment:
+#       MONGO_INITDB_ROOT_USERNAME: Mikr
+#       MONGO_INITDB_ROOT_PASSWORD: Mikr@123
+#       # MONGO_INITDB_DATABASE: MikrDB
+#     # volumes:
+#       # - ./database/init.js:/docker-entrypoint-initdb.d/init.js:ro
+#       # - ./mongodb:/data/db
+#       # - ./mongodb:/var/log/mongodb/audit.log
+#       # - ./mongo.conf:/etc/mongod.conf
+#     ports:
+#       - "127.0.0.1:1023:1023"
+
+
 version: "3.8"
+
 services:
+  
   mongodb:
     image: mongo:latest
-    command: mongod --port 1023 #--config /etc/mongod.conf 
+    command: mongod --port 8900 #--config /etc/mongod.conf 
     restart: always
     # restart: on-failure
     environment:
@@ -15,4 +37,70 @@ services:
       # - ./mongodb:/var/log/mongodb/audit.log
       # - ./mongo.conf:/etc/mongod.conf
     ports:
-      - "127.0.0.1:1023:1023"
+      - "127.0.0.1:8900:8900"
+
+  auth:
+    image: auth_service:mikr_v0.0.0
+
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.auth
+    ports:
+      - "8500:8500"
+    env_file:
+      - envs/auth.env
+    networks:
+      - app_network
+
+  chatbot:
+    image: chatbot_service:mikr_v0.0.0
+
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.chatbot
+    ports:
+      - "8600:8600"
+    env_file:
+      - envs/chatbot.env
+    networks:
+      - app_network
+
+  dms:
+    image: dms_service:mikr_v0.0.0
+
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.dms
+    ports:
+      - "8700:8700"
+    env_file:
+      - envs/dms.env
+    networks:
+      - app_network
+
+  logging:
+    image: logging_service:mikr_v0.0.0
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.logging
+    ports:
+      - "8800:8800"
+    env_file:
+      - envs/logging.env
+    networks:
+      - app_network
+
+  # search:
+  #   build:
+  #     context: .
+  #     dockerfile: deployment/docker/Dockerfile.search
+  #   ports:
+  #     - "8900:8900"
+  #   env_file:
+  #     - deployment/envs/search.env
+  #   networks:
+  #     - app_network
+
+networks:
+  app_network:
+    driver: bridge

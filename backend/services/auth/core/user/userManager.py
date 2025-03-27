@@ -10,10 +10,10 @@ from fastapi_users import exceptions, models
 from fastapi_users.jwt import generate_jwt
 from fastapi import Depends, HTTPException, Request
 
-from config.auth import auth_settings
-from services.auth.core.schema.schemas import UserCreate
-from services.auth.core.dependencies import get_user_db
-from services.auth.core.model.models import User
+from config import auth_settings
+from core.schema.schemas import UserCreate
+from core.dependencies import get_user_db
+from core.model.models import User
 
 
 logger = logging.getLogger(__name__)

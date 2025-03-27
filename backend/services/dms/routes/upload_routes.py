@@ -4,7 +4,7 @@ import os
 import requests
 from bson import ObjectId
 from core.model.models import MongoMetadata
-from services.dms.core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, ALFRESCO_URL, MONGO_CLIENT, LOGGING_URL, logger, extract_file_summary
+from core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, ALFRESCO_URL, MONGO_CLIENT, LOGGING_URL, logger, extract_file_summary
 import magic
 from typing import Optional
 import random
