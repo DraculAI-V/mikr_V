@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException, Path, Body
 import requests
 from pydantic import BaseModel
-from typing import List
 from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, logger, MONGO_CLIENT, format_metadata_response
 
 router = APIRouter()

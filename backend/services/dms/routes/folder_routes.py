@@ -5,7 +5,7 @@ from datetime import datetime
 import magic
 import random
 from typing import Optional
-from services.dms.core.dependencies import create_folder_in_alfresco, PARENT_FOLDER_NODE_ID, logger, ALFRESCO_URL, MONGO_CLIENT, upload_file_to_alfresco, extract_file_summary
+from core.dependencies import create_folder_in_alfresco, PARENT_FOLDER_NODE_ID, logger, ALFRESCO_URL, MONGO_CLIENT, upload_file_to_alfresco, extract_file_summary
 
 router = APIRouter()
 

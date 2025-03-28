@@ -9,8 +9,6 @@ import uvicorn
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from services.dms.core.dependencies import logger
-
 app = FastAPI(title="Document Management Service")
 
 app.add_middleware(
@@ -40,6 +38,6 @@ app.include_router(list_router)
 app.include_router(search_router)
 app.include_router(useandpermiss_router)
 
-if __name__ == "__main__":
-    logger.info("Starting FastAPI server on port 4990...")
-    uvicorn.run("main:app", host="0.0.0.0", port=4990, reload=True)
+# if __name__ == "__main__":
+#     logger.info("Starting FastAPI server on port 4990...")
+#     uvicorn.run("main:app", host="0.0.0.0", port=4990, reload=True)

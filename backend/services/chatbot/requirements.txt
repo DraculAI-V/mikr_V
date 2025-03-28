@@ -1,0 +1,10 @@
+torch
+sentence-transformers
+langchain
+langchain-community
+langchain-ollama
+faiss-cpu
+fastapi
+pydantic
+pydantic-settings
+uvicorn

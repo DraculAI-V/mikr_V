@@ -11,7 +11,7 @@ COPY encryptionKey /etc/mongodb/encryptionKey
 COPY mongod.conf /etc/mongod.conf
 
 # Expose the MongoDB port
-EXPOSE 1023
+EXPOSE 8900
 
 # Start MongoDB with the specified configuration
 CMD ["mongod", "--config", "/etc/mongod.conf"]

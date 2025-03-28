@@ -6,22 +6,14 @@ import os
 from fastapi_users.authentication.strategy.db import AccessTokenDatabase, DatabaseStrategy
 from fastapi_users_db_beanie.access_token import BeanieAccessTokenDatabase
 
-from services.auth.core.model.models import AccessToken, RefreshToken, User  
+from services.auth.core.model.models import AccessToken, RefreshToken, Role, User  
 from config.auth import setting
 from config.auth import auth_settings
-
-# DATABASE_URL = os.getenv("DATABASE_URL", "mongodb://localhost:27017/")
-
-# client = AsyncIOMotorClient(DATABASE_URL)
-# db = client.get_database()
 
 async def get_user_db():
     """Dependency function to yield the User database for FastAPI-Users."""
     yield BeanieUserDatabase(User)
 
-# async def init_db():
-#     """Initialize Beanie ODM with the User model."""
-#     await init_beanie(database=db, document_models=[User])
 
 async def get_access_token_db():  
     yield BeanieAccessTokenDatabase(AccessToken)
@@ -44,4 +36,18 @@ async def get_refresh_database_strategy(
 
 
 async def initialize():
+    roles = [
+        {"name": "Admin", "permissions": ["view", "edit", "delete"]},
+        {"name": "Editor", "permissions": ["view", "edit"]},
+        {"name": "User", "permissions": ["view"]}
+    ]
+
+    for role_data in roles:
+        existing_role = await Role.find_one(Role.name == role_data["name"])
+        if not existing_role:
+            role = Role(**role_data)
+            await role.insert()
+            print(f"Inserted role: {role_data['name']}")
+        else:
+            print(f"Role {role_data['name']} already exists")
     print("Database connected:", setting.mongo_db) 

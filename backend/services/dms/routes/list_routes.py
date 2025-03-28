@@ -1,7 +1,7 @@
 import requests
 from fastapi import APIRouter, HTTPException, Query, Path as APIPath
 from pathlib import Path
-from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, headers, logger, get_file_metadata_from_db
+from core.dependencies import ALFRESCO_URL, admin_headers, headers, logger, get_file_metadata_from_db
 
 router=APIRouter()
 
