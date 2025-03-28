@@ -19,7 +19,7 @@ from sumy.parsers.plaintext import PlaintextParser
 from sumy.nlp.tokenizers import Tokenizer
 from sumy.summarizers.lsa import LsaSummarizer
 
-ALFRESCO_URL = "http://192.168.1.33:80/alfresco"
+ALFRESCO_URL = "http://localhost:80/alfresco"
 DOWNLOAD_FOLDER = os.path.expanduser("~/Downloads")
 USERNAME = "BSTC"
 PASSWORD = "@bstc123"
@@ -40,6 +40,12 @@ headers = {
 admin_headers = {
     "Authorization": "Basic " + base64.b64encode(f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}".encode()).decode(),
     "Content-Type": "application/json"
+}
+
+STANDARD_FIELDS = {
+    "_id", "node_id", "file_name", "file_type", "file_size",
+    "category", "author", "status", "file_summary",
+    "uploaded_at", "alfresco_path", "last_updated"
 }
 
 LOG_DIR = "logs"
@@ -162,6 +168,39 @@ def get_file_metadata_from_db(node_id: str):
         "alfresco_path": file_metadata.get("alfresco_path", "N/A")
     }
 
+def format_metadata_response(doc):
+    """Properly formats the document with clean additionalAttributes"""
+    response = {
+        "_id": str(doc["_id"]),
+        "node_id": doc["node_id"],
+        "file_name": doc["file_name"],
+        "file_type": doc["file_type"],
+        "file_size": doc["file_size"],
+        "category": doc.get("category", "N/A"),
+        "author": doc.get("author", "N/A"),
+        "status": doc.get("status", "untrained"),
+        "file_summary": doc.get("file_summary"),
+        "uploaded_at": doc["uploaded_at"],
+        "alfresco_path": doc["alfresco_path"],
+        "last_updated": doc.get("last_updated"),
+        "additionalAttributes": {}
+    }
+    
+    if isinstance(response["last_updated"], dict) and "$date" in response["last_updated"]:
+        response["last_updated"] = response["last_updated"]["$date"]
+    
+    additional_attrs = {
+        k: v for k, v in doc.items()
+        if k not in STANDARD_FIELDS and not k.startswith("_")
+    }
+    
+    if "additionalAttributes" in additional_attrs:
+        nested_attrs = additional_attrs.pop("additionalAttributes")
+        additional_attrs.update(nested_attrs)
+    
+    response["additionalAttributes"] = additional_attrs
+    return response
+
 # def extract_file_summary(file_path: str, mime_type: str) -> Optional[str]:
 #     try:
 #         nltk.data.find('tokenizers/punkt')
@@ -269,6 +308,7 @@ __all__=[
     "PARENT_FOLDER_NODE_ID",
     "CMIS_URL",
     "MONGO_CLIENT",
+    "STANDARD_FIELDS",
     "headers",
     "admin_headers",
     "create_folder_in_alfresco",
@@ -276,5 +316,6 @@ __all__=[
     "fetch_file_from_alfresco",
     "delete_node",
     "get_file_metadata_from_db",
+    "format_metadata_response",
     "extract_file_summary"
 ]
