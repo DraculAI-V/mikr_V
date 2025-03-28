@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import requests
 import webbrowser
-from core.dependencies import MONGO_CLIENT, ALFRESCO_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger
+from core.dependencies import MONGO_CLIENT, ALFRESCO_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger, LOGGING_URL
 
 
 router=APIRouter()
