@@ -5,10 +5,6 @@ from typing import Tuple
 from fastapi import APIRouter, Body, Depends,Request,status,HTTPException
 from fastapi.responses import JSONResponse
 from beanie import BeanieObjectId,exceptions
-
-
-from core.auth.bearer import MyBearerTransport
-from core.schema.schemas import UserResponse
 from fastapi_users import models,exceptions
 from fastapi_users.authentication import AuthenticationBackend, Strategy
 from fastapi_users.manager import BaseUserManager, UserManagerDependency
@@ -17,13 +13,13 @@ from fastapi_users.router.common import ErrorCode, ErrorModel
 from fastapi_users import schemas
 from fastapi_users import FastAPIUsers
 
-from core.auth.bearer import MyBearerTransport
-from core.schema.schemas import UserResponse, Credentials
-from config import auth_settings
-from core.user.userManager import get_user_manager
-from core.dependencies import get_database_strategy, get_refresh_database_strategy
-from core.model.models import RefreshToken, User
-from core.auth.backend import AuthBackend 
+from services.auth.core.auth.bearer import MyBearerTransport
+from services.auth.core.schema.schemas import UserResponse, Credentials
+from services.auth.config import auth_settings
+from services.auth.core.user.userManager import get_user_manager
+from services.auth.core.dependencies import get_database_strategy, get_refresh_database_strategy
+from services.auth.core.model.models import RefreshToken, User
+from services.auth.core.auth.backend import AuthBackend 
 
 
 logger = logging.getLogger(__name__)
@@ -277,7 +273,7 @@ def get_reset_password_router(
     )
     async def forgot_password(
         request: Request,
-        email: EmailStr = Body(..., embed=True),
+        email: str = Body(..., embed=True),
         security_question: str = Body(..., embed=True),
         security_answer: str = Body(..., embed=True),
         user_manager: BaseUserManager[models.UP, models.ID] = Depends(get_user_manager),
@@ -295,7 +291,7 @@ def get_reset_password_router(
 
         try:
             reset_token = await user_manager.forgot_password(user, request)
-            return {"message": "reset token generated"}
+            # return {"message": "reset token generated"}
         except exceptions.UserInactive:
             pass
 

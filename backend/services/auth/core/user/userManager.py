@@ -10,10 +10,10 @@ from fastapi_users import exceptions, models
 from fastapi_users.jwt import generate_jwt
 from fastapi import Depends, HTTPException, Request
 
-from config import auth_settings
-from core.schema.schemas import UserCreate
-from core.dependencies import get_user_db
-from core.model.models import User
+from services.auth.config import auth_settings
+from services.auth.core.schema.schemas import UserCreate
+from services.auth.core.dependencies import get_user_db
+from services.auth.core.model.models import Role, User
 
 
 logger = logging.getLogger(__name__)
@@ -117,6 +117,10 @@ class UserManager(ObjectIDIDMixin,BaseUserManager[User,BeanieObjectId]):
             if existing_user:
                 raise exceptions.UserAlreadyExists(detail= "user already exists")
             
+            role = await Role.find_one(Role.name == "User")
+            if not role:
+                raise HTTPException(status_code=500, detail="Default role not found")
+            
             
             user_dict = (
                 user_create.create_update_dict()
@@ -139,7 +143,7 @@ class UserManager(ObjectIDIDMixin,BaseUserManager[User,BeanieObjectId]):
             user_dict["designation"] = user_create.designation
             user_dict["question"] = user_create.security_question
             user_dict["answer"] = user_create.security_answer
-
+            user_dict["role_id"] = role.id 
             
         
             # Create user

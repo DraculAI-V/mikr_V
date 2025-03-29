@@ -6,33 +6,16 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError,HTTPException
 from fastapi.responses import JSONResponse
-from fastapi.openapi.docs import (
-    get_redoc_html,
-    get_swagger_ui_html,
-    get_swagger_ui_oauth2_redirect_html,
-)
-from fastapi.staticfiles import StaticFiles
 from beanie import init_beanie
 from contextlib import asynccontextmanager
 
-from config import database
+from services.auth.config import database
 from pydantic import ValidationError
-from core.model.models import AccessToken, RefreshToken, User
-from routes.routes import router as user_routes
-from core.auth.auth import router as auth_routers
-# from app.core.auth.auth import router as auth_routers
+from services.auth.core.model.models import AccessToken, RefreshToken, Role, User
+from services.auth.routes.routes import router as user_routes
+from services.auth.core.auth.auth import router as auth_routers
+from services.auth.core.dependencies import initialize as database_initialize
 
-
-from core.dependencies import initialize as database_initialize
-
-
-
-# logging.basicConfig(filename='logs/logs.log',filemode="w",encoding='utf-8',level=logging.INFO)
-# logging.debug()
-#logging.info()
-# logging.warning()
-# logging.error()
-# logging.critical()
 
 @asynccontextmanager
 async def lifespan(app : FastAPI):
@@ -40,7 +23,8 @@ async def lifespan(app : FastAPI):
         await init_beanie(
         database=database,
         document_models=[
-                User, 
+                User,
+                Role, 
                 AccessToken,
                 RefreshToken
             

@@ -4,7 +4,7 @@ from fastapi_users_db_beanie.access_token import BeanieBaseAccessToken
 from beanie import Document, PydanticObjectId
 from pymongo import ASCENDING, IndexModel
 
-from config import auth_settings
+from services.auth.config import auth_settings
 
 class User(BeanieBaseUser, Document):
     email : str

@@ -11,7 +11,7 @@ from fastapi_users.authentication.transport.base import (
 from fastapi_users.openapi import OpenAPIResponseType
 from fastapi_users.schemas import model_dump
 from fastapi_users.authentication.transport.bearer import BearerTransport,BearerResponse
-from config import auth_settings
+from services.auth.config import auth_settings
 
 logger = logging.getLogger(__name__)
 
