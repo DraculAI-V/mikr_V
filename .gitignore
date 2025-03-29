@@ -6,6 +6,14 @@ backendEnv
 .gitignore
 >>>>>>> 5ab5219393f1ba4e0274b7f0fa3a0f014a63aedc
 
+backend/services/auth/__pycache__
+backend/services/auth/core/__pycache__
+backend/services/auth/core/auth/__pycache__
+backend/services/auth/core/model/__pycache__
+backend/services/auth/core/schema/__pycache__
+backend/services/auth/core/user/__pycache__
+backend/services/auth/routes/__pycache__
+
 env/
 venMikr/
 .vscode/

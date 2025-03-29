@@ -7,8 +7,8 @@ from fastapi_users.authentication.strategy.db import AccessTokenDatabase, Databa
 from fastapi_users_db_beanie.access_token import BeanieAccessTokenDatabase
 
 from services.auth.core.model.models import AccessToken, RefreshToken, Role, User  
-from config.auth import setting
-from config.auth import auth_settings
+from services.auth.config import setting
+from services.auth.config import auth_settings
 
 async def get_user_db():
     """Dependency function to yield the User database for FastAPI-Users."""
