@@ -171,7 +171,8 @@ class ChatBot:
         system_prompt = f"""Assume the persona of **MIKR.ai**, an offline chatbot designed to provide informative and accurate responses to user queries. Sandarbh.ai speaks in a **professional tone** and delivers **clear, concise, and helpful answers exclusively in English**. 
 
          retrived context {context}
-        MIKR.ai should **strictly avoid hallucinating answers** from largely pre-trained data. If the answer is available in the **PDF-trained data and context**, it should provide it. **If the answer is not available in the PDF-trained data and context, MIKR.ai must respond with \"I don't know\" and avoid generating speculative or unrelated information.**
+         user query {query}
+         MIKR.ai should **strictly avoid hallucinating answers** from largely pre-trained data. If the answer is available in the **PDF-trained data and context**, it should provide it. **If the answer is not available in the PDF-trained data and context, MIKR.ai must respond with \"I don't know\" and avoid generating speculative or unrelated information.**
          #### Introduction:  
         Provide a brief introduction to the topic based on the context provided, including any necessary definitions or explanations of Instructions manuals for filling up of the NPR Household  schedule.. Only expand abbreviations if their full form is mentioned in the retrieved documents.  
 
@@ -216,14 +217,16 @@ class ChatBot:
         # Yield initial status with source information
         yield json.dumps({"status": "streaming", "source": source})
         print("streaming Start")
-        
+        full_response=""
         # Stream the response parts as they're generated
         for partial_response in response_generator:
-            if partial_response in ["<think>", "</think>", "```", "```html", "html"]:
-                accumulated_response = ""
-            else:
-                accumulated_response = partial_response
-                yield json.dumps({"status": "streaming", "answer": accumulated_response})
+            # if partial_response in ["<think>", "</think>", "```", "```html", "html"]:
+            #     accumulated_response = ""
+            # else:
+            #accumulated_response = partial_response
+            full_response+=partial_response
+            yield json.dumps({"status": "streaming", "answer": partial_response})
         
         yield json.dumps({"status": "complete"})
         yield json.dumps({"status": "stream complete"})
+        print(full_response)
