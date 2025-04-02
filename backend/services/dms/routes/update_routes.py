@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from datetime import datetime
 from bson import ObjectId
-from services.dms.core.dependencies import MONGO_CLIENT, STANDARD_FIELDS, format_metadata_response, logger
+from core.dependencies import MONGO_CLIENT, logger
 
 router = APIRouter()
 

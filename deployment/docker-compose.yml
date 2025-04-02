@@ -18,27 +18,53 @@
 #       - "127.0.0.1:1023:1023"
 
 
+version: "3.8"
+
 services:
-  
   mongodb:
     image: mongo:latest
-    command: mongod --port 8900 #--config /etc/mongod.conf 
-    restart: always
-    # restart: on-failure
+    container_name: mongo
+    command: mongod --port 8900 --config /etc/mongod.conf 
     environment:
-      MONGO_INITDB_ROOT_USERNAME: Mikr
-      MONGO_INITDB_ROOT_PASSWORD: Mikr@123
-      # MONGO_INITDB_DATABASE: MikrDB
-    # volumes:
-      # - ./database/init.js:/docker-entrypoint-initdb.d/init.js:ro
-      # - ./mongodb:/data/db
-      # - ./mongodb:/var/log/mongodb/audit.log
-      # - ./mongo.conf:/etc/mongod.conf
+      - MONGO_INITDB_ROOT_USERNAME=Mikr
+      - MONGO_INITDB_ROOT_PASSWORD=Mikr@123
+    restart: on-failure
     ports:
-      - "127.0.0.1:8900:8900"
+      - "8900:8900"
+    volumes:
+      - ./database/mongodb:/data/db
+      - ./database/mongod.conf:/etc/mongod.conf 
+    expose:
+      - "8900" 
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.10
 
-  auth:
+  envoy:
+    image: envoyproxy/envoy:v1.29.0
+    container_name: envoy
+    ports:
+      - "443:443"
+      - "9901:9901"
+    volumes:
+      # - ./envoy/ssl:/etc/envoy/ssl
+      - ./envoy/certs:/etc/envoy/certs
+      - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml
+    depends_on:
+      - auth_service
+      - chatbot
+      - dms
+      - logging
+      # - search
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.20
+      
+
+  auth_service:
     image: auth_service:mikr_v0.0.0
+    container_name: auth
+    # network_mode: "host"
 
     build:
       context: ../backend
@@ -47,12 +73,15 @@ services:
       - "8500:8500"
     env_file:
       - envs/auth.env
+    volumes:
+      - ./database/ssl:/etc/ssl/mongo
     networks:
-      - app_network
+      app_network:
+        ipv4_address: 172.18.0.11
 
   chatbot:
     image: chatbot_service:mikr_v0.0.0
-
+    container_name: chatbot
     build:
       context: ../backend
       dockerfile: ../deployment/docker/Dockerfile.chatbot
@@ -63,7 +92,8 @@ services:
     env_file:
       - envs/chatbot.env
     networks:
-      - app_network
+      app_network:
+        ipv4_address: 172.18.0.12
   
   ollama:
     image: ollama/ollama:0.4.2
@@ -83,7 +113,7 @@ services:
 
   dms:
     image: dms_service:mikr_v0.0.0
-
+    container_name: dms
     build:
       context: ../backend
       dockerfile: ../deployment/docker/Dockerfile.dms
@@ -92,10 +122,12 @@ services:
     env_file:
       - envs/dms.env
     networks:
-      - app_network
+      app_network:
+        ipv4_address: 172.18.0.13
 
   logging:
     image: logging_service:mikr_v0.0.0
+    container_name: logging
     build:
       context: ../backend
       dockerfile: ../deployment/docker/Dockerfile.logging
@@ -104,7 +136,8 @@ services:
     env_file:
       - envs/logging.env
     networks:
-      - app_network
+      app_network:
+        ipv4_address: 172.18.0.14
 
   # search:
   #   build:
@@ -119,4 +152,8 @@ services:
 
 networks:
   app_network:
-    driver: bridge
+    name: app_network
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.18.0.0/16

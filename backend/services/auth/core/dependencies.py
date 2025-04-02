@@ -6,9 +6,9 @@ import os
 from fastapi_users.authentication.strategy.db import AccessTokenDatabase, DatabaseStrategy
 from fastapi_users_db_beanie.access_token import BeanieAccessTokenDatabase
 
-from services.auth.core.model.models import AccessToken, RefreshToken, Role, User  
-from services.auth.config import setting
-from services.auth.config import auth_settings
+from core.model.models import AccessToken, RefreshToken, Role, User  
+from config import setting
+from config import auth_settings
 
 async def get_user_db():
     """Dependency function to yield the User database for FastAPI-Users."""
@@ -41,7 +41,11 @@ async def initialize():
         {"name": "Editor", "permissions": ["view", "edit"]},
         {"name": "User", "permissions": ["view"]}
     ]
-
+    # roles = [
+    #     Role(name="Admin", permissions=["view", "edit", "delete"]),
+    #     Role(name="Editor", permissions=["view", "edit"]),
+    #     Role(name="Viewer", permissions=["view"])
+    # ] 
     for role_data in roles:
         existing_role = await Role.find_one(Role.name == role_data["name"])
         if not existing_role:
@@ -50,4 +54,4 @@ async def initialize():
             print(f"Inserted role: {role_data['name']}")
         else:
             print(f"Role {role_data['name']} already exists")
-    print("Database connected:", setting.mongo_db) 
+    # print("Database connected:", setting.mongo_db) 
