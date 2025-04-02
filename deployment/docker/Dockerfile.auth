@@ -9,7 +9,6 @@ COPY requirements/auth.txt requirements.txt
 
 # Install dependencies
 RUN pip install -r requirements.txt
-
 # Copy the auth service recursively
 COPY services/auth .
 

@@ -1,20 +1,14 @@
-# Use Python 3.10 slim version as the base image
-FROM python:3.10-slim
+# Use the base image that we just built
+FROM chatbot-base-image:latest 
 
 # Set the working directory inside the container
 WORKDIR /app
 
-# Copy requirements first for better Docker caching
-COPY requirements/chatbot.txt requirements.txt
+# Copy the application-specific files into the container
+COPY services/chatbot /app/chatbot
 
-# Install dependencies
-RUN pip install -r requirements.txt
-
-# Copy the auth service recursively
-COPY services/chatbot .
-
-# Expose port 8500
+# Expose port (if necessary)
 EXPOSE 8600
 
 # Run FastAPI using Uvicorn
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8600"]
+CMD ["uvicorn", "chatbot.main:app", "--host", "0.0.0.0", "--port", "8600"]

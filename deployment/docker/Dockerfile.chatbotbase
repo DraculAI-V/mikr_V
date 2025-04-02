@@ -1,0 +1,20 @@
+# Use Python 3.10 slim version as the base image
+FROM python:3.10-slim
+
+# Set the working directory inside the container
+WORKDIR /app
+
+# Install system dependencies (if any)
+# RUN apt-get update && apt-get install -y <package-name>
+
+# Copy the requirements file
+COPY backend/requirements/chatbot.txt /app/requirements.txt
+
+# Install Python dependencies
+RUN pip install -r /app/requirements.txt
+
+# Expose any common ports if needed
+EXPOSE 8600
+
+# This image is not meant to be run directly, so we will leave the CMD out here
+#docker build -f Dockerfile.chatbotbase -t chatbot-base-image .
