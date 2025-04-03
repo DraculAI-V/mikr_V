@@ -5,7 +5,7 @@ from services.dms.core.dependencies import ALFRESCO_URL, admin_headers, logger, 
 
 router = APIRouter()
 
-@router.get("/all-file-alfresco-metadata/{node_id}", summary="Get metadata for a file by its node ID")
+@router.get("/api/dms/all-file-alfresco-metadata/{node_id}", summary="Get metadata for a file by its node ID")
 def get_file_metadata(node_id: str = Path(..., description="The node ID of the file")):
     try:
         metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}"
@@ -66,7 +66,7 @@ def get_file_metadata(node_id: str = Path(..., description="The node ID of the f
         raise HTTPException(status_code=500, detail="Failed to fetch metadata from Alfresco")
     
 
-@router.get("/file-metadata/{file_name}")
+@router.get("/api/dms/file-metadata/{file_name}")
 def get_file_metadata_by_name(file_name: str):
     try:
         db = MONGO_CLIENT["alfresco_files"]
@@ -86,7 +86,7 @@ class DeleteFieldRequest(BaseModel):
     field_name: str
     hard_delete: bool = False  # True = remove completely, False = set to null
 
-@router.delete("/delete-metadata-field/{file_name}")
+@router.delete("/api/dms/delete-metadata-field/{file_name}")
 async def delete_metadata_field(
     file_name: str = Path(..., description="Name of the file to update"),
     delete_request: DeleteFieldRequest =Body(...)

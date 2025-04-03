@@ -8,7 +8,7 @@ router = APIRouter()
 class SearchRequest(BaseModel):
     file_name: str
 
-@router.post("/search-file")
+@router.post("/api/dms/search-file")
 def search_file(request: SearchRequest):
     search_url = f"{ALFRESCO_URL}/api/-default-/public/search/versions/1/search"
     payload = {

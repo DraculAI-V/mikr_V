@@ -18,7 +18,7 @@ class FileMetadataUpdate(BaseModel):
     alfresco_path: Optional[str] = None
     additionalAttributes: Optional[Dict[str, Any]] = None
 
-@router.put("/update-data/{file_name}")
+@router.put("/api/dms/update-data/{file_name}")
 async def update_file_metadata_by_name(
     file_name: str,
     update_data: FileMetadataUpdate
