@@ -6,6 +6,8 @@ backendEnv
 .gitignore
 >>>>>>> 5ab5219393f1ba4e0274b7f0fa3a0f014a63aedc
 
+logs/
 env/
 venMikr/
 .vscode/
+.gitignore

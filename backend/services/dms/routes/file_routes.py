@@ -4,13 +4,13 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import requests
 import webbrowser
-from core.dependencies import MONGO_CLIENT, ALFRESCO_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger
+from core.dependencies import MONGO_CLIENT, ALFRESCO_URL, LOGGING_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger
 
 
 router=APIRouter()
 
 
-@router.get("/get-file/{node_id}")
+@router.get("/api/dms/get-file/{node_id}")
 def get_file(node_id: str):
 
     try:
@@ -29,8 +29,9 @@ def get_file(node_id: str):
 
     except HTTPException as e:
         return {"error": str(e.detail)}
-    
-@router.get("/get-file-by-name/{file_name}")
+
+
+@router.get("/api/dms/get-file-by-name/{file_name}")
 async def get_file_by_name(file_name: str):
 
     try:
@@ -83,10 +84,9 @@ async def get_file_by_name(file_name: str):
         )
 
 
-@router.delete("/delete/{node_id}")
+@router.delete("/api/dms/delete/{node_id}")
 def delete_file_or_folder(node_id: str):
     try:
-        # Attempt to delete the node from Alfresco
         status_code, response_text = delete_node(node_id)
         
         if status_code == 204:
@@ -97,15 +97,24 @@ def delete_file_or_folder(node_id: str):
                 file_collection = db["files"]
                 folder_collection = db["folders"]
                 
-                # Check if the node is a folder by searching the folder collection
                 folder_data = folder_collection.find_one({"node_id": node_id})
                 
                 if folder_data:
-                    # If it's a folder, delete it from the 'folders' collection
                     result = folder_collection.delete_one({"node_id": node_id})
                     
                     if result.deleted_count == 1:
                         logger.info(f"Folder deleted from MongoDB for Node ID '{node_id}'")
+
+                        log_data= {
+                            "user_name":"Admin",
+                            "action":"Deleted Folder",
+                            "document_name":folder_data.get("folder_name"),
+                            "document_id":node_id
+                        }
+
+                        response=requests.get(LOGGING_URL,params=log_data)
+                        print(response.status_code)
+
                         return {
                             "message": "Folder deleted from both Alfresco and MongoDB",
                             "node_id": node_id,
@@ -119,7 +128,6 @@ def delete_file_or_folder(node_id: str):
                             "mongo_deletion": "not_found"
                         }
                 else:
-                    # If it's not a folder, treat it as a file
                     file_data = file_collection.find_one({"node_id": node_id})
                     result = file_collection.delete_one({"node_id": node_id})
 
@@ -128,13 +136,13 @@ def delete_file_or_folder(node_id: str):
                         file_name = file_data.get("file_name", "File name not found")
                         log_data = {
                             "user_name": "Admin",
-                            "action": "Delete",
+                            "action": "Deleted File",
                             "document_name": file_name,
                             "document_id": node_id
                         }
 
-                        response = requests.get(LOGGING_URL, params=log_data)
-                        logger.info(f"Logging response status: {response.status_code}")
+                        # response = requests.get(LOGGING_URL, params=log_data)
+                        # logger.info(f"Logging response status: {response.status_code}")
 
                         return {
                             "message": "File deleted from both Alfresco and MongoDB",
@@ -173,10 +181,9 @@ def delete_file_or_folder(node_id: str):
         }
     
 
-@router.delete("/delete-by-name/{file_name}")
+@router.delete("/api/dms/delete-by-name/{file_name}")
 def delete_file_by_name(file_name: str):
     try:
-        # Step 1: Find the file in MongoDB
         db = MONGO_CLIENT["alfresco_files"]
         collection = db["files"]
         
@@ -190,7 +197,6 @@ def delete_file_by_name(file_name: str):
         
         node_id = file_record["node_id"]
         
-        # Step 2: Delete from Alfresco
         delete_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}"
         response = requests.delete(delete_url, headers=admin_headers)
         
@@ -200,7 +206,6 @@ def delete_file_by_name(file_name: str):
                 detail=f"Failed to delete file from Alfresco: {response.text}"
             )
         
-        # Step 3: Delete from MongoDB
         delete_result = collection.delete_one({"node_id": node_id})
         
         if delete_result.deleted_count == 0:
@@ -212,6 +217,15 @@ def delete_file_by_name(file_name: str):
             }
         
         logger.info(f"Successfully deleted file '{file_name}' (node_id: {node_id}) from both Alfresco and MongoDB")
+
+        log_data = {
+            "user_name": "Admin",
+            "action": "Deleted File",
+            "document_name": file_name,
+            "document_id": node_id
+        }
+        # response = requests.get(LOGGING_URL, params=log_data)
+        # logger.info(f"Logging response status: {response.status_code}")
         return {
             "message": "File deleted successfully from both Alfresco and MongoDB",
             "file_name": file_name,

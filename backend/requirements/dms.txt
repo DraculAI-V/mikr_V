@@ -10,7 +10,7 @@ fastapi
 h11
 idna
 iso8601
-libmagic
+# libmagic
 pydantic
 pydantic_core
 PyPDF2

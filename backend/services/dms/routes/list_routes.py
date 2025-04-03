@@ -5,13 +5,12 @@ from core.dependencies import ALFRESCO_URL, admin_headers, headers, logger, get_
 
 router=APIRouter()
 
-@router.get("/list-folder/")
-def list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
-# def list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
+@router.get("/api/dms/list-folder/")
+def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
     list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
 
     try:
-        response = requests.get(list_url, headers=headers)
+        response = requests.get(list_url, headers=admin_headers)
         response.raise_for_status()
         data = response.json()
 
@@ -57,13 +56,13 @@ def list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
         logger.error(f"Error retrieving folder {folder_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch folder contents")
 
-@router.get("/recursive-list-folder/")
-def recursive_list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85"):
+@router.get("/api/dms/recursive-list-folder/")
+def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29"):
 # def recursive_list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
     try:
         def fetch_contents_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
-            response = requests.get(list_url, headers=headers)
+            response = requests.get(list_url, headers=admin_headers)
             response.raise_for_status()
             data = response.json()
 
@@ -116,8 +115,8 @@ def recursive_list_folder_contents(folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b
         raise HTTPException(status_code=500, detail="Failed to fetch folder contents")
 
 
-@router.get("/last-uploaded-file/{folder_id}")
-def get_last_uploaded_file(folder_id: str = APIPath(..., description="The node ID of the folder")):
+@router.get("/api/dms/last-uploaded-file/")
+def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
     try:
         folder_contents = list_folder_contents(folder_id)
         
@@ -154,9 +153,9 @@ def get_last_uploaded_file(folder_id: str = APIPath(..., description="The node I
         raise HTTPException(status_code=500, detail=str(e))
     
 
-@router.get("/last-n-uploaded-files/{folder_id}")
+@router.get("/api/dms/last-n-uploaded-files/")
 def get_last_n_uploaded_files(
-    folder_id: str= APIPath(..., description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
+    folder_id: str= Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
 ):
     try:
@@ -173,7 +172,7 @@ def get_last_n_uploaded_files(
         files_with_metadata = []
         for file_info in files:
             metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_info['node_id']}"
-            metadata_response = requests.get(metadata_url, headers=headers)
+            metadata_response = requests.get(metadata_url, headers=admin_headers)
             
             if metadata_response.status_code == 200:
                 file_metadata = metadata_response.json()["entry"]
@@ -205,19 +204,15 @@ def get_last_n_uploaded_files(
         raise HTTPException(status_code=500, detail="Internal server error")
     
 
-@router.get("/recursive-last-n-uploaded-files/{folder_id}")
+@router.get("/api/dms/recursive-last-n-uploaded-files/")
 def get_recursive_last_n_uploaded_files(
-    folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85",
+    folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
 ):
-# def get_recursive_last_n_uploaded_files(
-#     folder_id: str = APIPath(..., description="The node ID of the folder"),
-#     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
-# ):
     try:
         def fetch_files_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
-            response = requests.get(list_url, headers=headers)
+            response = requests.get(list_url, headers=admin_headers)
             response.raise_for_status()
             data = response.json()
 
@@ -270,9 +265,9 @@ def get_recursive_last_n_uploaded_files(
         raise HTTPException(status_code=500, detail="Failed to fetch folder contents")
     
 
-@router.get("/files-by-type/{folder_id}")
+@router.get("/api/dms/files-by-type/")
 def get_files_by_type(
-    folder_id: str = APIPath(..., description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
+    folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
 ):
     try:
@@ -289,7 +284,7 @@ def get_files_by_type(
         filtered_files = []
         for file_info in files:
             metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{file_info['node_id']}"
-            metadata_response = requests.get(metadata_url, headers=headers)
+            metadata_response = requests.get(metadata_url, headers=admin_headers)
 
             if metadata_response.status_code == 200:
                 file_metadata = metadata_response.json()["entry"]
@@ -321,19 +316,15 @@ def get_files_by_type(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
-@router.get("/recursive-files-by-type/{folder_id}")
+@router.get("/api/dms/recursive-files-by-type/")
 def get_recursive_files_by_type(
-    folder_id="feb2ff9c-fa9f-441f-9457-6a8feae84b85",
+    folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
 ):
-# def get_recursive_files_by_type(
-#     folder_id: str = APIPath(..., description="The node ID of the folder"),
-#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
-# ):
     try:
         def fetch_files_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
-            response = requests.get(list_url, headers=headers)
+            response = requests.get(list_url, headers=admin_headers)
             response.raise_for_status()
             data = response.json()
 
@@ -388,7 +379,7 @@ def get_recursive_files_by_type(
         raise HTTPException(status_code=500, detail="Internal server error")
     
 
-@router.get("/files-by-creator/{creator}")
+@router.get("/api/dms/files-by-creator/{creator}")
 def get_files_by_creator(creator: str):
     search_url = f"{ALFRESCO_URL}/api/-default-/public/search/versions/1/search"
     payload = {
