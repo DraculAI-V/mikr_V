@@ -1,10 +1,11 @@
 # Start all services
 up:
-	docker compose up -d
+	docker compose up 
 
 # Stop all services
 down:
 	docker compose down
+	docker network prune
 
 # Restart all services
 restart:

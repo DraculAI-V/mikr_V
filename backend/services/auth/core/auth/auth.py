@@ -5,10 +5,6 @@ from typing import Tuple
 from fastapi import APIRouter, Body, Depends,Request,status,HTTPException
 from fastapi.responses import JSONResponse
 from beanie import BeanieObjectId,exceptions
-
-
-from core.auth.bearer import MyBearerTransport
-from core.schema.schemas import UserResponse
 from fastapi_users import models,exceptions
 from fastapi_users.authentication import AuthenticationBackend, Strategy
 from fastapi_users.manager import BaseUserManager, UserManagerDependency
@@ -22,7 +18,7 @@ from core.schema.schemas import UserResponse, Credentials
 from config import auth_settings
 from core.user.userManager import get_user_manager
 from core.dependencies import get_database_strategy, get_refresh_database_strategy
-from core.model.models import RefreshToken, User
+from core.model.models import RefreshToken, User,Role
 from core.auth.backend import AuthBackend 
 
 
@@ -51,31 +47,31 @@ current_superuser = fastapi_users.current_user(active=True,superuser=True)
 router = APIRouter()
 
 
-@router.get(
-    "/m",
-    response_model=UserResponse,
-    responses={
-        status.HTTP_401_UNAUTHORIZED: {
-            "description": "Missing token or inactive user.",
-        },
-    },
-)
+# @router.get(
+#     "/m",
+#     response_model=UserResponse,
+#     responses={
+#         status.HTTP_401_UNAUTHORIZED: {
+#             "description": "Missing token or inactive user.",
+#         },
+#     },
+# )
 
-async def me(
-    user: User = Depends(current_user)
-):
-    try:
-        _user = UserResponse(
-            id=user.id,
-            email=user.email,
-            is_active=user.is_active,
-            is_superuser=user.is_superuser,
-            is_verified=user.is_verified,
-        )
+# async def me(
+#     user: User = Depends(current_user)
+# ):
+#     try:
+#         _user = UserResponse(
+#             id=user.id,
+#             email=user.email,
+#             is_active=user.is_active,
+#             is_superuser=user.is_superuser,
+#             is_verified=user.is_verified,
+#         )
 
-        return schemas.model_validate(UserResponse, _user)
-    except Exception as e:
-        raise HTTPException(detail="Error while getting user details",status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
+#         return schemas.model_validate(UserResponse, _user)
+#     except Exception as e:
+#         raise HTTPException(detail="Error while getting user details",status_code=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 
@@ -117,7 +113,7 @@ def get_auth_router(
     }
 
     @router.post(
-        "/li",
+        "/login",
         name=f"auth:{backend.name}.login",
         responses=login_responses,
     )
@@ -202,10 +198,64 @@ def get_auth_router(
 
         new_access_token = await backend.refresh(strategy, user)
         return new_access_token
+    
+    verify_responses: OpenAPIResponseType = {
+        status.HTTP_400_BAD_REQUEST: {
+            "model": ErrorModel,
+            "content": {
+                "application/json": {
+                    "examples": {
+                        ErrorCode.LOGIN_BAD_CREDENTIALS: {
+                            "summary": "Bad credentials or the user is inactive.",
+                            "value": {"detail": ErrorCode.LOGIN_BAD_CREDENTIALS},
+                        },
+                        ErrorCode.LOGIN_USER_NOT_VERIFIED: {
+                            "summary": "The user is not verified.",
+                            "value": {"detail": ErrorCode.LOGIN_USER_NOT_VERIFIED},
+                        },
+                    }
+                }
+            },
+        },
+        **backend.transport.get_openapi_login_responses_success(),
+    }
+    
+    @router.post(
+            "/verify", name=f"auth:{backend.name}.verify"
+    )
+    async def verify(
+        user_token: Tuple[User, str] = Depends(get_current_user_token),
+        user_manager: BaseUserManager[User,BeanieObjectId] = Depends(get_user_manager)
+    ):
+        try:
+            user, token = user_token
+            if not user:  # If user is None or invalid
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Invalid authentication token"
+                )
+
+            # Fetch the user's role (assuming Role model is stored in DB)
+            role = await Role.get(user.role_id) if user.role_id else None
+            user_roles = role.name if role else "user"  # Default role if not found
+
+            # Return response with x-user-roles header
+            return JSONResponse(
+                status_code=status.HTTP_200_OK,
+                content={"message": "User authenticated"},
+                headers={"x-user-roles": user_roles}
+            )
+
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Error during authentication"
+            )
+
 
 
     @router.post(
-        "/lo", name=f"auth:{backend.name}.logout", responses=logout_responses
+        "/logout", name=f"auth:{backend.name}.logout", responses=logout_responses
     )
     async def logout(
         user_token: Tuple[User, str] = Depends(get_current_user_token),
@@ -226,8 +276,6 @@ def get_auth_router(
             
             return {"message": "Logged out successfully"}
         except Exception as e:
-
-            logging.error(str(e), exc_info=True)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Error during logout"
@@ -277,7 +325,7 @@ def get_reset_password_router(
     )
     async def forgot_password(
         request: Request,
-        email: EmailStr = Body(..., embed=True),
+        email: str = Body(..., embed=True),
         security_question: str = Body(..., embed=True),
         security_answer: str = Body(..., embed=True),
         user_manager: BaseUserManager[models.UP, models.ID] = Depends(get_user_manager),
@@ -295,7 +343,7 @@ def get_reset_password_router(
 
         try:
             reset_token = await user_manager.forgot_password(user, request)
-            return {"message": "reset token generated"}
+            # return {"message": "reset token generated"}
         except exceptions.UserInactive:
             pass
 

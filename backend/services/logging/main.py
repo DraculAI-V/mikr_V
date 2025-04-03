@@ -25,10 +25,10 @@ logger.addHandler(handler)
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 # Import and include routers
-from routes.auth_logs import app as auth_logs    
-from routes.chatbot_logs import app as chatbot_logs
-from routes.dms_logs import app as dms_logs
-from routes.search_logs import app as search_logs
+from routes.auth_logs import router as auth_logs    
+from routes.chatbot_logs import router as chatbot_logs
+from routes.dms_logs import router as dms_logs
+from routes.search_logs import router as search_logs
 
 app.include_router(auth_logs)
 app.include_router(chatbot_logs)

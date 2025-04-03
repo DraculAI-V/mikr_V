@@ -1,7 +1,7 @@
 __pycache__/
 <<<<<<< HEAD
 =======
-backendEnv
+backendEnv/
 .dockerignore
 .gitignore
 >>>>>>> 5ab5219393f1ba4e0274b7f0fa3a0f014a63aedc
@@ -10,4 +10,8 @@ logs/
 env/
 venMikr/
 .vscode/
+temp
+deployment/database/init.js
+deployment/database/mongod_old.conf
+deployment/database/mongodb
 .gitignore
