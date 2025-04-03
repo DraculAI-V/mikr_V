@@ -40,6 +40,6 @@ app.include_router(list_router)
 app.include_router(search_router)
 app.include_router(useandpermiss_router)
 
-if __name__ == "__main__":
-    logger.info("Starting FastAPI server on port 4990...")
-    uvicorn.run("main:app", host="0.0.0.0", port=4990, reload=True)
+# if __name__ == "__main__":
+#     logger.info("Starting FastAPI server on port 4990...")
+#     uvicorn.run("main:app", host="0.0.0.0", port=4990, reload=True)
