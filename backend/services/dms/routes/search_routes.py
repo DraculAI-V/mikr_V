@@ -1,14 +1,14 @@
 import requests
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from services.dms.core.dependencies import ALFRESCO_URL, admin_headers
+from core.dependencies import ALFRESCO_URL, admin_headers
 
 router = APIRouter()
 
 class SearchRequest(BaseModel):
     file_name: str
 
-@router.post("/search-file")
+@router.post("/api/dms/search-file")
 def search_file(request: SearchRequest):
     search_url = f"{ALFRESCO_URL}/api/-default-/public/search/versions/1/search"
     payload = {

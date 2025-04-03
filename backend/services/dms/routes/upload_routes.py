@@ -4,14 +4,14 @@ import os
 import requests
 from bson import ObjectId
 from core.model.models import MongoMetadata
-from services.dms.core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, ALFRESCO_URL, MONGO_CLIENT, LOGGING_URL, logger, extract_file_summary
+from core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, ALFRESCO_URL, MONGO_CLIENT, LOGGING_URL, logger, extract_file_summary
 import magic
 from typing import Optional
 import random
 
 router = APIRouter()
 
-@router.post("/upload-file/", summary="Upload a file to Alfresco and save metadata", response_model=MongoMetadata)
+@router.post("/api/dms/upload-file/", summary="Upload a file to Alfresco and save metadata", response_model=MongoMetadata)
 async def upload_file(file: UploadFile = File(...)):
     try:
         file_location = f"/tmp/{file.filename}"
@@ -42,6 +42,16 @@ async def upload_file(file: UploadFile = File(...)):
             "alfresco_path": alfresco_path,
             # "mime_type": mime_type
         }
+
+        log_data= {
+            "user_name":"Admin",
+            "action":"Uploaded File",
+            "document_name":file.filename,
+            "document_id":file_node_id
+        }
+
+        # response=requests.get(LOGGING_URL,params=log_data)
+        # print(response.status_code)
 
         db = MONGO_CLIENT["alfresco_files"]
         collection = db["files"]

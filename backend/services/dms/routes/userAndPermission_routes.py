@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Query, HTTPException
 import requests
-from services.dms.core.dependencies import ALFRESCO_URL, ADMIN_AUTH, admin_headers, extract_uuid, logger
+from core.dependencies import ALFRESCO_URL, ADMIN_AUTH, admin_headers, extract_uuid, logger
 
 router=APIRouter()
 
-@router.post("/create-user")
+@router.post("/api/dms/create-user")
 def create_user(username: str, password: str, first_name: str, last_name: str, email: str):
     """
     Create a new user in Alfresco.
@@ -27,7 +27,7 @@ def create_user(username: str, password: str, first_name: str, last_name: str, e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/grant-permissions")
+@router.post("/api/dms/grant-permissions")
 def grant_permissions(
     node_id: str = Query(..., description="Node ID of the file or folder (nodeRef or UUID)(334e0f92-00ff-4aa5-af58-86bb4c989c97)"),
     username: str = Query(..., description="Username to grant or revoke permissions for"),

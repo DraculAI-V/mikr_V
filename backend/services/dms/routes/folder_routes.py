@@ -1,19 +1,69 @@
 import os
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 from datetime import datetime
 import magic
+import requests
 import random
 from typing import Optional
-from services.dms.core.dependencies import create_folder_in_alfresco, PARENT_FOLDER_NODE_ID, logger, ALFRESCO_URL, MONGO_CLIENT, upload_file_to_alfresco, extract_file_summary
+from core.dependencies import create_folder_in_alfresco, PARENT_FOLDER_NODE_ID, logger, ALFRESCO_URL, LOGGING_URL, MONGO_CLIENT, upload_file_to_alfresco, extract_file_summary
 
 router = APIRouter()
+
+
+@router.post("/api/dms/create-folder/", summary="Create a folder in alfresco")
+def create_folder(
+    parent_name : str = Query(...,description="The name of the parent folder"),
+    folder_name : str = Query(...,description="The name of the folder to be created")
+):
+    db = MONGO_CLIENT["alfresco_files"]
+    folders_collection = db["folders"]
+
+    if parent_name=="root":
+        parent_id=PARENT_FOLDER_NODE_ID
+    
+    else:
+        folder_record = folders_collection.find_one({"folder_name":parent_name})
+
+        if not folder_record:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Folder with name '{parent_name}' not found in database"
+            )
+        parent_id=folder_record["node_id"]
+
+    folder_id=create_folder_in_alfresco(parent_id,folder_name)
+    if not folder_id:
+        logger.error("Failed to ceate folder in Alfesco")
+        return {"error": "Failed to create folder structure in Alfresco."}
+    
+    folder_metadata= {
+        "node_id":folder_id,
+        "folder_name":folder_name,
+        "created_at":datetime.now().isoformat()
+    }
+
+    log_data= {
+        "user_name":"Admin",
+        "action":"Created Folder",
+        "document_name":folder_name,
+        "document_id":folder_id
+    }
+
+    # response=requests.get(LOGGING_URL,params=log_data)
+    # print(response.status_code)
+
+    folders_collection.insert_one(folder_metadata)
+
+    return {"message":f"Created folder '{folder_name}' with Node ID {folder_id}"}
+
+
 
 class FolderCloneRequest(BaseModel):
     folder_path: str
 
-@router.post("/clone-folder/", summary="Clone a folder structure and upload its contents into Alfresco")
-def clone_folder(request: FolderCloneRequest):
+@router.post("/api/dms/clone-folder/", summary="Clone a folder structure and upload its contents into Alfresco")
+def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",description="The name of the parent folder")):
     try:
         if os.path.isdir(request.folder_path):
             logger.info(f"Cloning folder structure from '{request.folder_path}' to Alfresco...")
@@ -22,8 +72,21 @@ def clone_folder(request: FolderCloneRequest):
             folders_collection = db["folders"]
             files_collection = db["files"]
 
+            if parent_name=="root":
+                parent_id=PARENT_FOLDER_NODE_ID
+            
+            else:
+                folder_record = folders_collection.find_one({"folder_name":parent_name})
+
+                if not folder_record:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=f"Folder with name '{parent_name}' not found in database"
+                    )
+                parent_id=folder_record["node_id"]
+
             root_folder_name = os.path.basename(request.folder_path)
-            root_folder_id = create_folder_in_alfresco(PARENT_FOLDER_NODE_ID, root_folder_name)
+            root_folder_id = create_folder_in_alfresco(parent_id, root_folder_name)
 
             if not root_folder_id:
                 logger.error("Failed to create root folder in Alfresco.")
@@ -32,7 +95,7 @@ def clone_folder(request: FolderCloneRequest):
             folder_metadata = {
                 "node_id": root_folder_id,
                 "folder_name": root_folder_name,
-                "path": request.folder_path,
+                # "path": request.folder_path,
                 "created_at": datetime.now().isoformat()
             }
             folders_collection.insert_one(folder_metadata)
@@ -61,6 +124,17 @@ def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collec
                     "path": item_path,
                     "created_at": datetime.now().isoformat()
                 }
+
+                log_data= {
+                    "user_name":"Admin",
+                    "action":"Created Folder",
+                    "document_name":item,
+                    "document_id":new_folder_id
+                }
+
+                # response=requests.get(LOGGING_URL,params=log_data)
+                # print(response.status_code)
+
                 folders_collection.insert_one(folder_metadata)
                 
                 clone_folder_structure(item_path, new_folder_id, folders_collection, files_collection)
@@ -88,6 +162,17 @@ def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collec
                     "alfresco_path": alfresco_path,
                     # "mime_type": mime_type
                 }
+
+                log_data= {
+                    "user_name":"Admin",
+                    "action":"Uploaded File",
+                    "document_name":item,
+                    "document_id":file_node_id
+                }
+
+                # response=requests.get(LOGGING_URL,params=log_data)
+                # print(response.status_code)
+
                 files_collection.insert_one(file_metadata)
             else:
                 logger.error(f"Failed to upload file '{item}' to Alfresco.")

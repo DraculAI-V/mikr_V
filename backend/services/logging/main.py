@@ -35,6 +35,6 @@ app.include_router(chatbot_logs)
 app.include_router(dms_logs)
 app.include_router(search_logs)
 
-if __name__ == "__main__":
-    logger.info("Starting FastAPI server on port 8000...")
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+# if __name__ == "__main__":
+#     logger.info("Starting FastAPI server on port 8800...")
+#     uvicorn.run("main:app", host="0.0.0.0", port=8800, reload=True)

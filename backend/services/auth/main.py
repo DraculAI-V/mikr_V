@@ -6,33 +6,20 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError,HTTPException
 from fastapi.responses import JSONResponse
-from fastapi.openapi.docs import (
-    get_redoc_html,
-    get_swagger_ui_html,
-    get_swagger_ui_oauth2_redirect_html,
-)
-from fastapi.staticfiles import StaticFiles
 from beanie import init_beanie
 from contextlib import asynccontextmanager
 
-from config.auth import database
+from services.auth.config import database
 from pydantic import ValidationError
-from services.auth.core.model.models import AccessToken, RefreshToken, User
-from services.auth.routes.routes import router as user_routes
-from services.auth.core.auth.auth import router as auth_routers
+from core.model.models import AccessToken, RefreshToken, User,Role
+from routes.routes import router as user_routes
+from core.auth.auth import router as auth_routers
 # from app.core.auth.auth import router as auth_routers
 
 
-from services.auth.core.dependencies import initialize as database_initialize
+from core.dependencies import initialize as database_initialize
 
 
-
-# logging.basicConfig(filename='logs/logs.log',filemode="w",encoding='utf-8',level=logging.INFO)
-# logging.debug()
-#logging.info()
-# logging.warning()
-# logging.error()
-# logging.critical()
 
 @asynccontextmanager
 async def lifespan(app : FastAPI):
@@ -40,19 +27,21 @@ async def lifespan(app : FastAPI):
         await init_beanie(
         database=database,
         document_models=[
-                User, 
+                User,
+                Role, 
                 AccessToken,
-                RefreshToken
-            
+                RefreshToken,
+                Role
             ]
         )
         logging.info("MongoDB Initialized successfully")
-    except Exception:
+    except Exception as e:
         # logging.critical("MongoDB Initialization failed:\n",Exception)
-        logging.critical("MongoDB Initialization failed: %s", e)
+        logging.critical("MongoDB Initialization failed: %s", str(e))
 
     
     await database_initialize()
+    print(database)
     logging.info("Server Started")
 
     yield
@@ -61,6 +50,7 @@ async def lifespan(app : FastAPI):
 
 
 app = FastAPI(
+    title="Authorization Service",
     debug=True,
     title="RISapp",
     version="0.0.1",
@@ -104,27 +94,27 @@ app.add_middleware(
                 ]
 )
 
-@app.middleware("http")
-async def cache_control(request: Request, call_next):
-    if "X-Forwarded-Host" in request.headers:
-        # logging.info(f"Ip to be blocked {request.headers['Origin']}")
-        return Response("X-Forwarded-Host header is not allowed", status_code=403)
+# @app.middleware("http")
+# async def cache_control(request: Request, call_next):
+#     if "X-Forwarded-Host" in request.headers:
+#         # logging.info(f"Ip to be blocked {request.headers['Origin']}")
+#         return Response("X-Forwarded-Host header is not allowed", status_code=403)
     
-    if "X-HTTP-Method-Override" in request.headers:
-        # logging.info(f"Ip to be blocked {request.headers['Origin']}")
-        return Response("X-Forwarded-Host header is not allowed", status_code=403)
+#     if "X-HTTP-Method-Override" in request.headers:
+#         # logging.info(f"Ip to be blocked {request.headers['Origin']}")
+#         return Response("X-Forwarded-Host header is not allowed", status_code=403)
 
-    try:
+#     try:
 
-        response: Response = await call_next(request)
-        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
-        return response
-    except HTTPException as e:
-        return JSONResponse(content=e.detail,status_code=e.status_code)
-    except Exception as e:
-        return JSONResponse(content={"message": "Internal Server Error"}, status_code=500)
+#         response: Response = await call_next(request)
+#         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+#         response.headers["Pragma"] = "no-cache"
+#         response.headers["Expires"] = "0"
+#         return response
+#     except HTTPException as e:
+#         return JSONResponse(content=e.detail,status_code=e.status_code)
+#     except Exception as e:
+#         return JSONResponse(content={"message": "Internal Server Error"}, status_code=500)
 
 
 app.include_router( 
@@ -135,7 +125,7 @@ app.include_router(
 
 app.include_router(
     auth_routers, 
-    prefix= "/z",
+    prefix= "/api/auth",
     tags=["Auth"]
 )
 

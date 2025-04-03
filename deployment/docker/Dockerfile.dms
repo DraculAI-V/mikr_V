@@ -1,0 +1,22 @@
+# Use Python 3.10 slim version as the base image
+FROM python:3.10-slim
+
+# Set the working directory inside the container
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y libmagic1 && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements first for better Docker caching
+COPY requirements/dms.txt requirements.txt
+
+# Install dependencies
+RUN pip install -r requirements.txt
+
+# Copy the auth service recursively
+COPY services/dms .
+
+# Expose port 8500
+EXPOSE 8700
+
+# Run FastAPI using Uvicorn
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8700"]
