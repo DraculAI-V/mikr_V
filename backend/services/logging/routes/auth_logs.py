@@ -46,7 +46,7 @@ def cleanup_old_logs():
 # Run cleanup at startup
 cleanup_old_logs()
 
-@router.get("/auth_logs")
+@router.get("/api/logging/auth_logs")
 def user_action(user_name: str, action: str):
     current_time = datetime.now()
     log_message = f"{action} | User: {user_name}, Time: {current_time.strftime('%Y-%m-%d %H:%M:%S')}"

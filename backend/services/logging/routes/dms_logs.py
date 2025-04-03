@@ -41,7 +41,7 @@ def cleanup_old_logs():
         os.remove(old_log_filename)
         print(f"Deleted old log file: {old_log_filename}")
 
-@router.get("/dms_logs")
+@router.get("/api/logging/dms_logs")
 def read_dms(user_name: str, action: str,document_name:str, document_id:str):
 
    log_message = f"{action} | User: {user_name} | Document_Name: {document_name} | Document_id: {document_id}"

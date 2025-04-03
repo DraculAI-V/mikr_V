@@ -44,7 +44,7 @@ def cleanup_old_logs():
 # Run cleanup at startup
 cleanup_old_logs()
 
-@router.get("/chatbot_logs")
+@router.get("/api/logging/chatbot_logs")
 def user_action(user_name: str, query: str):
     log_message = f"User: {user_name} | Query: {query} "
     logger.info(log_message)

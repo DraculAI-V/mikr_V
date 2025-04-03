@@ -32,7 +32,7 @@ logger.addHandler(last_30_days_handler)
 
 router = APIRouter()
 
-@router.get("/search_logs")
+@router.get("/api/logging/search_logs")
 def log_user_query(user_name, query):
     """Logs user queries with timestamp."""
     log_message = f"User: {user_name} | Query: {query} "
