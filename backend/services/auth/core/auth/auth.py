@@ -12,6 +12,7 @@ from fastapi_users.openapi import OpenAPIResponseType
 from fastapi_users.router.common import ErrorCode, ErrorModel
 from fastapi_users import schemas
 from fastapi_users import FastAPIUsers
+from beanie import BeanieObjectId
 
 from core.auth.bearer import MyBearerTransport
 from core.schema.schemas import UserResponse, Credentials
@@ -24,7 +25,7 @@ from core.auth.backend import AuthBackend
 
 logger = logging.getLogger(__name__)
 
-bearerTransport = MyBearerTransport(tokenUrl="/z/li")
+bearerTransport = MyBearerTransport(tokenUrl="/api/auth/login")
 
 auth_backend = AuthBackend(
     name="database",
@@ -224,32 +225,40 @@ def get_auth_router(
             "/verify", name=f"auth:{backend.name}.verify"
     )
     async def verify(
-        user_token: Tuple[User, str] = Depends(get_current_user_token),
-        user_manager: BaseUserManager[User,BeanieObjectId] = Depends(get_user_manager)
+        user = Depends(current_user),
+        # user_manager: BaseUserManager[User,BeanieObjectId] = Depends(get_user_manager)
     ):
+        print("verify api")
         try:
-            user, token = user_token
-            if not user:  # If user is None or invalid
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Invalid authentication token"
-                )
+            # if not user:  # If user is None or invalid
+            #     raise HTTPException(
+            #         status_code=status.HTTP_403_FORBIDDEN,
+            #         detail="Invalid authentication token"
+            #     )
 
             # Fetch the user's role (assuming Role model is stored in DB)
-            role = await Role.get(user.role_id) if user.role_id else None
-            user_roles = role.name if role else "user"  # Default role if not found
+            # role = await Role.get(user.role_id) if user.role_id else None
+            # user_roles = role.name if role else "User"  # Default role if not found
+
+            # headers = {
+            #     "x-user-roles": user_roles,
+            #     "x-user-id": str(user.id),
+            # }
+            # user_data = user.dict() if hasattr(user, "dict") else vars(user)
+
+            # print(headers)
 
             # Return response with x-user-roles header
             return JSONResponse(
                 status_code=status.HTTP_200_OK,
-                content={"message": "User authenticated"},
-                headers={"x-user-roles": user_roles}
+                content={"message": "User authenticated","user":user.to_serializable_dict()},
             )
 
         except Exception as e:
+            print(str(e))
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Error during authentication"
+                detail="Error during authentication" + str(e)
             )
 
 
@@ -258,6 +267,7 @@ def get_auth_router(
         "/logout", name=f"auth:{backend.name}.logout", responses=logout_responses
     )
     async def logout(
+        request: Request,
         user_token: Tuple[User, str] = Depends(get_current_user_token),
         strategy: Strategy[User,BeanieObjectId] = Depends(backend.get_strategy),
         refresh_strategy: Strategy[User,BeanieObjectId] = Depends(backend.get_refresh_strategy),
@@ -268,7 +278,7 @@ def get_auth_router(
             refresh_token_doc = await RefreshToken.find_one(RefreshToken.user_id == user.id)
             refresh_token = refresh_token_doc.token if refresh_token_doc else None
     
-            await backend.logout(strategy, refresh_strategy, user, token, refresh_token)  
+            await backend.logout(strategy, refresh_strategy, user, refresh_token)  
 
             user.is_active = False
             await user.replace()
@@ -278,7 +288,7 @@ def get_auth_router(
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Error during logout"
+                detail="Error during logout " + str(e)
             )
     return router
 
@@ -392,4 +402,3 @@ reset_password_router = get_reset_password_router(get_user_manager=fastapi_users
 auth_router = get_auth_router(auth_backend,get_user_manager=fastapi_users.get_user_manager)
 router.include_router(auth_router)
 router.include_router(reset_password_router)
-

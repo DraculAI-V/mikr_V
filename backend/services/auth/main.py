@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from beanie import init_beanie
 from contextlib import asynccontextmanager
 
-from services.auth.config import database
+from config import database
 from pydantic import ValidationError
 from core.model.models import AccessToken, RefreshToken, User,Role
 from routes.routes import router as user_routes
@@ -50,9 +50,8 @@ async def lifespan(app : FastAPI):
 
 
 app = FastAPI(
-    title="Authorization Service",
     debug=True,
-    title="RISapp",
+    title="Authorization Service",
     version="0.0.1",
     redirect_slashes=True,
     lifespan=lifespan,

@@ -6,6 +6,7 @@ WORKDIR /app
 
 # Copy requirements first for better Docker caching
 COPY requirements/auth.txt requirements.txt
+COPY base/verify_main.py .
 
 # Install dependencies
 RUN pip install -r requirements.txt

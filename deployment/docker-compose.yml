@@ -40,25 +40,27 @@ services:
       app_network:
         ipv4_address: 172.18.0.10
 
-  envoy:
-    image: envoyproxy/envoy:v1.29.0
-    container_name: envoy
-    ports:
-      - "443:443"
-      - "9901:9901"
-    volumes:
-      # - ./envoy/ssl:/etc/envoy/ssl
-      - ./envoy/certs:/etc/envoy/certs
-      - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml
-    depends_on:
-      - auth_service
-      - chatbot
-      - dms
-      - logging
-      # - search
-    networks:
-      app_network:
-        ipv4_address: 172.18.0.20
+  # envoy:
+  #   image: envoyproxy/envoy:v1.29.0
+  #   container_name: envoy
+  #   ports:
+  #     - "443:443"
+  #     - "9901:9901"
+  #   volumes:
+  #     # - ./envoy/ssl:/etc/envoy/ssl
+  #     - ./envoy/certs:/etc/envoy/certs
+  #     - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml
+  #   depends_on:
+  #     - auth_service
+  #     - chatbot_service
+  #     - dms_service
+  #     - logging_service
+  #     - ollama_service
+  #     # - search
+  #   # command: ["envoy", "-c", "/etc/envoy/envoy.yaml", "-l", "debug"]
+  #   networks:
+  #     app_network:
+  #       ipv4_address: 172.18.0.20
       
 
   auth_service:
@@ -79,14 +81,23 @@ services:
       app_network:
         ipv4_address: 172.18.0.11
 
-  chatbot:
+  chatbot_service:
     image: chatbot_service:mikr_v0.0.0
     container_name: chatbot
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    runtime: nvidia
     build:
       context: ../backend
       dockerfile: ../deployment/docker/Dockerfile.chatbot
     volumes:
-      - /media/ailab/DATA2/saurav/chatbot_mount:/app/chatbot_mount
+      # - /media/ailab/DATA2/saurav/chatbot_mount
+      - ./chatbot_mount:/app/chatbot_mount
     ports:
       - "8600:8600"
     env_file:
@@ -95,12 +106,13 @@ services:
       app_network:
         ipv4_address: 172.18.0.12
   
-  ollama:
+  ollama_service:
     image: ollama/ollama:0.4.2
+    container_name: ollama
     ports:
       - "11434:11434"
     volumes:
-      - /home/ailab/Downloads/ollama_llama_4GB/:/root/.ollama
+      - ./chatbot_mount/ollama_llama_4GB:/root/.ollama
     deploy:
       resources:
         reservations:
@@ -108,10 +120,13 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]  
+    expose:
+      - 11434
     networks:
-      - app_network
+      app_network:
+        ipv4_address: 172.18.0.15
 
-  dms:
+  dms_service:
     image: dms_service:mikr_v0.0.0
     container_name: dms
     build:
@@ -125,7 +140,7 @@ services:
       app_network:
         ipv4_address: 172.18.0.13
 
-  logging:
+  logging_service:
     image: logging_service:mikr_v0.0.0
     container_name: logging
     build:

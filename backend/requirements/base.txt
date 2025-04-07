@@ -1,4 +1,0 @@
-fastapi
-pydantic_settings
-motor
-uvicorn

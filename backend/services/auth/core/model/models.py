@@ -4,7 +4,7 @@ from fastapi_users_db_beanie.access_token import BeanieBaseAccessToken
 from beanie import Document, PydanticObjectId
 from pymongo import ASCENDING, IndexModel
 
-from services.auth.config import auth_settings
+from config import auth_settings
 
 class User(BeanieBaseUser, Document):
     email : str
@@ -16,6 +16,23 @@ class User(BeanieBaseUser, Document):
     security_question: str
     security_answer: str
     role_id: Optional[PydanticObjectId]
+
+    def to_serializable_dict(self):
+        return {
+            "id": str(self.id),
+            "email": self.email,
+            "visited": self.visited,
+            "fullname": self.fullname,
+            "role": str(self.role_id) if self.role_id else None,
+            "is_active": self.is_active,
+            "is_superuser": self.is_superuser,
+            "is_verified": self.is_verified,
+            "organization": self.organization,
+            "designation": self.designation,
+        }
+
+        
+
 
 class Role(Document):
     name: str  

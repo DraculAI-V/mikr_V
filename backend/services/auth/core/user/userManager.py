@@ -10,10 +10,10 @@ from fastapi_users import exceptions, models
 from fastapi_users.jwt import generate_jwt
 from fastapi import Depends, HTTPException, Request
 
-from services.auth.config import auth_settings
-from services.auth.core.schema.schemas import UserCreate
-from services.auth.core.dependencies import get_user_db
-from services.auth.core.model.models import Role, User
+from config import auth_settings
+from core.schema.schemas import UserCreate
+from core.dependencies import get_user_db
+from core.model.models import Role, User
 
 
 logger = logging.getLogger(__name__)
@@ -80,23 +80,23 @@ class UserManager(ObjectIDIDMixin,BaseUserManager[User,BeanieObjectId]):
 
         if user.email in password:
             raise HTTPException(
-                status_code=400, datail="Password should not contain e-mail"
+                status_code=400, detail="Password should not contain e-mail"
             )
         if not re.search(r"[A-Z]", password):
             raise HTTPException(
-                status_code=400, datail="Password should contain at least one uppercase letter"
+                status_code=400, detail="Password should contain at least one uppercase letter"
             )
         if not re.search(r"[a-z]", password):
             raise HTTPException(
-                status_code=400, datail="Password should contain at least one lowercase letter"
+                status_code=400, detail="Password should contain at least one lowercase letter"
             )
         if not re.search(r"\d", password):
             raise HTTPException(
-                status_code=400, datail="Password should contain at least one digit"
+                status_code=400, detail="Password should contain at least one digit"
             )
         if not re.search(r"[^A-Za-z0-9]", password):
             raise HTTPException(
-                status_code=400, datail="Password should contain at least one special character"
+                status_code=400, detail="Password should contain at least one special character"
             )
         
     async def create(

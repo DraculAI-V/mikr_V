@@ -2,6 +2,7 @@ import logging
 from typing import Generic
 
 from fastapi import Response, status
+from core.model.models import AccessToken
 
 from fastapi_users import models
 from fastapi_users.authentication.strategy import (
@@ -53,9 +54,12 @@ class AuthBackend(AuthenticationBackend):
     
 
     async def logout(
-        self, strategy: Strategy[models.UP, models.ID], refresh_strategy: Strategy[models.UP, models.ID], user: models.UP, token: str, refresh_token:str
+        self, strategy: Strategy[models.UP, models.ID], refresh_strategy: Strategy[models.UP, models.ID], user: models.UP, refresh_token:str
     ) -> Response:
+
         try:
+            token_doc = await AccessToken.find_one(AccessToken.user_id == user.id)
+            token = token_doc.token if token_doc else None
             await strategy.destroy_token(token,  user)
             await refresh_strategy.destroy_token(refresh_token, user)
         except StrategyDestroyNotSupportedError:

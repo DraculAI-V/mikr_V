@@ -5,10 +5,12 @@ FROM chatbot-base-image:latest
 WORKDIR /app
 
 # Copy the application-specific files into the container
-COPY services/chatbot /app/chatbot
+COPY services/chatbot .
+
+COPY base/verify_main.py .
 
 # Expose port (if necessary)
 EXPOSE 8600
 
 # Run FastAPI using Uvicorn
-CMD ["uvicorn", "chatbot.main:app", "--host", "0.0.0.0", "--port", "8600"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8600"]
