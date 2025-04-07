@@ -2,7 +2,7 @@ import logging
 import os
 from datetime import datetime, timedelta
 from logging.handlers import RotatingFileHandler
-from fastapi import APIRouter
+from fastapi import APIRouter,Depends
 from verify_main import verify_token
 
 # Create logs directory if not exists
@@ -43,13 +43,13 @@ def cleanup_old_logs():
         print(f"Deleted old log file: {old_log_filename}")
 
 @router.get("/api/logging/dms_logs")
-def read_dms(user_name = Depends(verify_token), action: str,document_name:str, document_id:str):
+def read_dms(action: str,document_name:str, document_id:str, user_name = Depends(verify_token)):
 
    log_message = f"{action} | User: {user_name} | Document_Name: {document_name} | Document_id: {document_id}"
    logger.info(log_message)
 
 @router.get("/api/logging/meta_data")
-def read_dms(user_name = Depends(verify_token), action:str, document_name: str, document_id:str, updates:str):
+def read_dms(action:str, document_name: str, document_id:str, updates:str, user_name = Depends(verify_token)):
 
    log_message = f"{action} | User: {user_name} | Document_Name: {document_name} | Document_id: {document_id} | Updates: {updates}"
    logger.info(log_message)

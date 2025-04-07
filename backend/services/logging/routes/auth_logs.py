@@ -1,7 +1,7 @@
 import logging
 import os
 from datetime import datetime, timedelta
-from fastapi import APIRouter
+from fastapi import APIRouter,Depends
 from logging.handlers import RotatingFileHandler
 from verify_main import verify_token
 
@@ -48,7 +48,7 @@ def cleanup_old_logs():
 cleanup_old_logs()
 
 @router.get("/api/logging/auth_logs")
-def user_action(user_name = Depends(verify_token), action: str):
+def user_action( action:str, user_name = Depends(verify_token)):
     current_time = datetime.now()
     log_message = f"{action} | User: {user_name}, Time: {current_time.strftime('%Y-%m-%d %H:%M:%S')}"
     logger.info(log_message)
