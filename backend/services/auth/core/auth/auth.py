@@ -230,28 +230,10 @@ def get_auth_router(
     ):
         print("verify api")
         try:
-            # if not user:  # If user is None or invalid
-            #     raise HTTPException(
-            #         status_code=status.HTTP_403_FORBIDDEN,
-            #         detail="Invalid authentication token"
-            #     )
 
-            # Fetch the user's role (assuming Role model is stored in DB)
-            # role = await Role.get(user.role_id) if user.role_id else None
-            # user_roles = role.name if role else "User"  # Default role if not found
-
-            # headers = {
-            #     "x-user-roles": user_roles,
-            #     "x-user-id": str(user.id),
-            # }
-            # user_data = user.dict() if hasattr(user, "dict") else vars(user)
-
-            # print(headers)
-
-            # Return response with x-user-roles header
             return JSONResponse(
                 status_code=status.HTTP_200_OK,
-                content={"message": "User authenticated","user":user.to_serializable_dict()},
+                content={"message": "User authenticated","user":await user.to_serializable_dict()},
             )
 
         except Exception as e:

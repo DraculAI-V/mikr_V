@@ -17,13 +17,15 @@ class User(BeanieBaseUser, Document):
     security_answer: str
     role_id: Optional[PydanticObjectId]
 
-    def to_serializable_dict(self):
+    async def to_serializable_dict(self):
+        role = await Role.get(self.role_id) if self.role_id else "User"
+        role_name = role.name if role else None
         return {
             "id": str(self.id),
             "email": self.email,
             "visited": self.visited,
             "fullname": self.fullname,
-            "role": str(self.role_id) if self.role_id else None,
+            "role": role_name,
             "is_active": self.is_active,
             "is_superuser": self.is_superuser,
             "is_verified": self.is_verified,

@@ -9,7 +9,7 @@ import uvicorn
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from services.dms.core.dependencies import logger
+from core.dependencies import logger
 
 app = FastAPI(title="Document Management Service")
 
