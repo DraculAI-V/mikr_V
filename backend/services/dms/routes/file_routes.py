@@ -112,8 +112,8 @@ def delete_file_or_folder(node_id: str):
                             "document_id":node_id
                         }
 
-                        response=requests.get(LOGGING_URL,params=log_data)
-                        print(response.status_code)
+                        # response=requests.get(LOGGING_URL,params=log_data)
+                        # print(response.status_code)
 
                         return {
                             "message": "Folder deleted from both Alfresco and MongoDB",
