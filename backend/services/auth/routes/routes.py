@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from services.auth.core.user.user import (
+from core.user.user import (
     create_user
     )
 

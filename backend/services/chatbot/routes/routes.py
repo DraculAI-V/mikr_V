@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status,Depends
 from fastapi.responses import StreamingResponse
 import torch
 import logging
 from core.chatbot import ChatBot  # Import chatbot logic
 from core.schema.schemas import Item  # Import the schema
+from verify_main import verify_token
 
 # Create an API router for chatbot endpoints
 api_appChat = APIRouter()
@@ -22,7 +23,7 @@ def remove_prefix_if_present(module: str) -> str:
     return module.lstrip("/")
 
 @api_appChat.post("/chatbot/query")
-async def chatbot_query(item: Item):
+async def chatbot_query(item: Item, user = Depends(verify_token)):
     """
     Rest Service endpoint for querying the LLM with a module-specific question.
     

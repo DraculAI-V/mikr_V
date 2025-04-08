@@ -10,7 +10,10 @@ app = FastAPI(
 )
 
 # Include the API routes defined in routes.py
-app.include_router(api_appChat)
+app.include_router(
+    api_appChat,
+    prefix="/api"
+)
 # Add CORS middleware to allow cross-origin requests
 app.add_middleware(
     CORSMiddleware,

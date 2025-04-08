@@ -2,7 +2,8 @@ import logging
 import os
 from datetime import datetime, timedelta
 from logging.handlers import RotatingFileHandler
-from fastapi import APIRouter
+from fastapi import APIRouter,Depends
+from verify_main import verify_token
 
 # Create logs directory if not exists
 LOG_DIR = "logs/search_logs"
@@ -32,8 +33,8 @@ logger.addHandler(last_30_days_handler)
 
 router = APIRouter()
 
-@router.get("/search_logs")
-def log_user_query(user_name, query):
+@router.get("/api/logging/search_logs")
+def log_user_query( query,user_name = Depends(verify_token)):
     """Logs user queries with timestamp."""
     log_message = f"User: {user_name} | Query: {query} "
     logger.info(log_message)

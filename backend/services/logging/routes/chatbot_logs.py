@@ -1,8 +1,9 @@
 import logging
 import os
 from datetime import datetime, timedelta
-from fastapi import APIRouter
+from fastapi import APIRouter,Depends
 from logging.handlers import RotatingFileHandler
+from verify_main import verify_token
 
 
 # Ensure logs directory exists
@@ -44,7 +45,7 @@ def cleanup_old_logs():
 # Run cleanup at startup
 cleanup_old_logs()
 
-@router.get("/chatbot_logs")
-def user_action(user_name: str, query: str):
+@router.get("/api/logging/chatbot_logs")
+def user_action(query: str,user_name = Depends(verify_token)):
     log_message = f"User: {user_name} | Query: {query} "
     logger.info(log_message)

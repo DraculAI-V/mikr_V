@@ -51,19 +51,28 @@ static_resources:
               typed_config:
                 "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
                 stat_prefix: ingress_https
-                use_remote_address: true
-                normalize_path: true
-                merge_slashes: true
-                common_http_protocol_options:
-                  idle_timeout: 3600s
-                http2_protocol_options:
-                  max_concurrent_streams: 100
-                stream_idle_timeout: 300s
-                request_timeout: 300s
+                codec_type: AUTO
+                # use_remote_address: true
+                # normalize_path: true
+                # merge_slashes: true
+                # common_http_protocol_options:
+                #   idle_timeout: 3600s
+                # http2_protocol_options:
+                #   max_concurrent_streams: 100
+                # stream_idle_timeout: 300s
+                # request_timeout: 300s
+
                 route_config:
+                  name: local_routes
                   virtual_hosts:
                     - name: backend_services
                       domains: ["*"]
+                      # typed_per_filter_config:
+                      #   envoy.filters.http.ext_authz:
+                      #     "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthzPerRoute
+                      #     check_settings:
+                      #       context_extensions:
+                      #         virtual_host: backend_services
                       routes:
                         # Public routes that don't require authentication
                         - match: {path: "/api/user/register"}
@@ -115,50 +124,86 @@ static_resources:
                           route: {cluster: chatbot_service}
                 
                 http_filters:
-                  # External authentication filter - added before router
+                  # - name: envoy.filters.http.ext_authz
+                  #   typed_config:
+                  #     "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthz
+                  #     transport_api_version: V3
+                  #     http_service:
+                  #       server_uri:
+                  #         uri: http://auth:8500/api/auth/verify
+                  #         cluster: auth_service
+                  #         timeout: 0.5s
+                  #       path_prefix: ""
+                  #       authorization_request:
+                  #         headers_to_add:
+                  #           # - key: ":path"
+                  #           #   value: "/api/auth/verify"
+                  #           - key: "x-envoy-original-path"
+                  #             value: "%REQ(:path)%"
+                  #           - key: "x-user-id"
+                  #             value: "%RESP(x-user-id)%"
+                  #       authorization_response:
+                  #         allowed_upstream_headers:
+                  #           patterns:
+                  #             - exact: "x-user-id"
+                  #             - exact: "x-user-roles"
+                  #             - prefix: "x-"
+                  #         allowed_client_headers:
+                  #           patterns:
+                  #             - exact: "set-cookie"
+                  #             - exact: "x-user-id"
+                  #             - exact: "x-user-roles"
+                  #             - prefix: "x-"
+                  #     with_request_body:
+                  #       max_request_bytes: 8192
+                  #       allow_partial_message: true
+                  #     failure_mode_allow: false
+                  #     status_on_error:
+                  #       code: Forbidden
+
+                  # http_filters:
                   - name: envoy.filters.http.ext_authz
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.ext_authz.v3.ExtAuthz
                       transport_api_version: V3
-                      http_service:
-                        server_uri:
-                          uri: http://auth:8500/api/auth/verify
-                          cluster: auth_service
-                          timeout: 0.5s
-                        authorization_request:
-                          allowed_headers:
-                            patterns:
-                              - exact: "authorization"
-                              - exact: "cookie"
-                              - prefix: "x-"
-                          headers_to_add:
-                            - key: "x-envoy-original-path"
-                              value: "%REQ(:path)%"
-                        authorization_response:
-                          allowed_upstream_headers:
-                            patterns:
-                              - exact: "x-user-id"
-                              - exact: "x-user-role"
-                              - exact: "x-user-permissions"
-                              - prefix: "x-auth-"
-                          allowed_client_headers:
-                            patterns:
-                              - exact: "set-cookie"
-                      with_request_body:
-                        max_request_bytes: 8192
-                        allow_partial_message: true
-                      failure_mode_allow: false
-                      status_on_error:
-                        code: ServiceUnavailable
+                      grpc_service:
+                        envoy_grpc:
+                          cluster_name: ext_authz_cluster
+                        timeout: 0.5s
+                        # authorization_response:
+                        #   allowed_upstream_headers:
+                        #     patterns:
+                        #       - exact: "x-user-id"
+                        #       - exact: "x-user-roles"
+                        #       - prefix: "x-"
+                        #   allowed_client_headers:
+                        #     patterns:
+                        #       - exact: "set-cookie"
+                        #       - exact: "x-user-id"
+                        #       - exact: "x-user-roles"
+                        #       - prefix: "x-"
+
                   
-                  # Router filter - must come after auth filter
                   - name: envoy.filters.http.router
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
-
   clusters:
+    # clusters:
+    - name: ext_authz_cluster
+      connect_timeout: 0.25s
+      type: STRICT_DNS
+      http2_protocol_options: {}
+      load_assignment:
+        cluster_name: ext_authz_cluster
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address:
+                      address: grpc_auth
+                      port_value: 50051
     - name: auth_service
-      connect_timeout: 5s
+      connect_timeout: 15s
       type: STRICT_DNS
       load_assignment:
         cluster_name: auth_service
@@ -171,7 +216,7 @@ static_resources:
                       port_value: 8500
 
     - name: dms_service
-      connect_timeout: 5s
+      connect_timeout: 15s
       type: STRICT_DNS
       load_assignment:
         cluster_name: dms_service
@@ -184,7 +229,7 @@ static_resources:
                       port_value: 8700
 
     - name: logging_service
-      connect_timeout: 5s
+      connect_timeout: 15s
       type: STRICT_DNS
       load_assignment:
         cluster_name: logging_service
@@ -197,7 +242,7 @@ static_resources:
                       port_value: 8800
 
     - name: chatbot_service
-      connect_timeout: 5s
+      connect_timeout: 15s
       type: STRICT_DNS
       load_assignment:
         cluster_name: chatbot_service
