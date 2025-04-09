@@ -13,3 +13,8 @@ deployment/chatbot_mount
 deployment/chatbot-base-image
 
 .gitignore
+venMikr/
+.vscode/
+deployment/envs/chatbotdev.env
+backend/services/chatbot/config/config.py
+backend/services/chatbot/core/model/model_loader.py

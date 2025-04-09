@@ -102,6 +102,13 @@ services:
       - "8600:8600"
     env_file:
       - envs/chatbot.env
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]    
     networks:
       app_network:
         ipv4_address: 172.18.0.12
