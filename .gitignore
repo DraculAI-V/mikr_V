@@ -11,7 +11,7 @@ deployment/database/mongod_old.conf
 deployment/database/mongodb
 deployment/chatbot_mount
 deployment/chatbot-base-image
-
+backend/services/chatbot/core/chatbot1.py
 .gitignore
 venMikr/
 .vscode/
