@@ -6,6 +6,7 @@ from core.chatbot import ChatBot  # Import chatbot logic
 from core.schema.schemas import Item  # Import the schema
 from verify_main import verify_token
 
+import asyncio 
 # Create an API router for chatbot endpoints
 api_appChat = APIRouter()
 chatbot = ChatBot()  # Initialize chatbot instance for handling queries
@@ -63,12 +64,14 @@ async def chatbot_query(item: Item, user = Depends(verify_token)):
             
             # Get a response generator from the chatbot
             response_generator = chatbot.updated_llm_ans(item.module, query_qn, regenerate, item.profile)
-            
+            async def async_wrap(sync_gen):
+                for item in sync_gen:
+                    yield item
             # Yield each partial response as it's generated
             for partial_response in response_generator:
                 if partial_response:
                     yield partial_response
-
+                    await asyncio.sleep(0)
     except Exception as ex:
         # Log and handle any errors that occur
         logging.error(str(ex), exc_info=True)

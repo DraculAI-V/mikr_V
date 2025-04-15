@@ -38,7 +38,7 @@ def load_vector_store(module, embeddings, k):
         # MMR (Maximum Marginal Relevance) balances relevance with diversity
         faiss_retriever = vectordb.as_retriever(
             search_type="mmr", 
-            search_kwargs={"k": k, 'lambda_mult': 0.3}  # Lower lambda emphasizes diversity more
+            search_kwargs={"k": k, 'lambda_mult': 0.9}  # Lower lambda emphasizes diversity more
         )
         # Regeneration retriever has higher lambda value, preferring relevance over diversity
         regen_faiss_retriever = vectordb.as_retriever(
@@ -49,7 +49,7 @@ def load_vector_store(module, embeddings, k):
         # For specific modules, filter documents by the module name
         faiss_retriever = vectordb.as_retriever(
             search_type="mmr", 
-            search_kwargs={"k": k, 'lambda_mult': 0.3, 'filter': {"module": module}}
+            search_kwargs={"k": k, 'lambda_mult': 0.9, 'filter': {"module": module}}
         )
         regen_faiss_retriever = vectordb.as_retriever(
             search_type="mmr", 
@@ -67,13 +67,15 @@ def load_vector_store(module, embeddings, k):
 
     # Create BM25 retriever from extracted texts and metadata
     bm25_retriever = BM25Retriever.from_texts(texts, metadatas=metadatas)
-    bm25_retriever.k = 10  # BM25 retriever will return top 10 matches
+    bm25_retriever.k = 1  # BM25 retriever will return top 10 matches
     
     # Create and return two ensemble retrievers with different weighting schemes:
     # 1. Standard retrieval: 80% FAISS (semantic) + 20% BM25 (keyword)
     # 2. Regeneration retrieval: 70% FAISS (semantic) + 30% BM25 (keyword)
     #    - This gives slightly more weight to keyword matching for follow-up queries
     return (
-        EnsembleRetriever(retrievers=[faiss_retriever, bm25_retriever], weights=[0.8, 0.2]),
+        # EnsembleRetriever(retrievers=[faiss_retriever, bm25_retriever], weights=[1.0, 0.0]),
+        EnsembleRetriever(retrievers=[faiss_retriever]),
+
         EnsembleRetriever(retrievers=[regen_faiss_retriever, bm25_retriever], weights=[0.7, 0.3])
     )
