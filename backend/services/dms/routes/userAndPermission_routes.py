@@ -1,11 +1,13 @@
-from fastapi import APIRouter, Query, HTTPException
+from fastapi import APIRouter, Query, HTTPException, Depends
 import requests
 from core.dependencies import ALFRESCO_URL, ADMIN_AUTH, admin_headers, extract_uuid, logger
+# from verify_main import verify_token
 
 router=APIRouter()
 
 @router.post("/api/dms/create-user")
 def create_user(username: str, password: str, first_name: str, last_name: str, email: str):
+# def create_user(username: str, password: str, first_name: str, last_name: str, email: str, user = Depends(verify_token)):
     """
     Create a new user in Alfresco.
     Note: CMIS does not support user creation directly, so this uses the REST API.
@@ -42,6 +44,21 @@ def grant_permissions(
                    "- Remove: Remove all permissions for the user."
     )
 ):
+# def grant_permissions(
+#     node_id: str = Query(..., description="Node ID of the file or folder (nodeRef or UUID)(334e0f92-00ff-4aa5-af58-86bb4c989c97)"),
+#     username: str = Query(..., description="Username to grant or revoke permissions for"),
+#     permission: str = Query(
+#         ...,
+#         description="Permission to grant or revoke. Options:\n"
+#                    "- Consumer: Can view content but cannot edit or delete.\n"
+#                    "- Contributor: Can add new content but cannot edit or delete existing content.\n"
+#                    "- Editor: Can view and edit content but cannot delete.\n"
+#                    "- Collaborator: Can view, edit, and delete content.\n"
+#                    "- Coordinator: Can create, edit, move, delete content, and manage permissions.\n"
+#                    "- Remove: Remove all permissions for the user."
+#     ),
+#     user = Depends(verify_token)
+# ):
     try:
         node_uuid = extract_uuid(node_id)
 

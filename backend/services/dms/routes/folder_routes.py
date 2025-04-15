@@ -1,5 +1,5 @@
 import os
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
 from datetime import datetime
 import magic
@@ -7,14 +7,20 @@ import requests
 import random
 from typing import Optional
 from core.dependencies import create_folder_in_alfresco, PARENT_FOLDER_NODE_ID, logger, ALFRESCO_URL, LOGGING_URL, MONGO_CLIENT, upload_file_to_alfresco, extract_file_summary
+from verify_main import verify_token
 
 router = APIRouter()
 
 
 @router.post("/api/dms/create-folder/", summary="Create a folder in alfresco")
+# def create_folder(
+#     parent_name : str = Query(...,description="The name of the parent folder"),
+#     folder_name : str = Query(...,description="The name of the folder to be created")
+# ):
 def create_folder(
     parent_name : str = Query(...,description="The name of the parent folder"),
-    folder_name : str = Query(...,description="The name of the folder to be created")
+    folder_name : str = Query(...,description="The name of the folder to be created"),
+    user = Depends(verify_token)
 ):
     db = MONGO_CLIENT["alfresco_files"]
     folders_collection = db["folders"]
@@ -63,7 +69,8 @@ class FolderCloneRequest(BaseModel):
     folder_path: str
 
 @router.post("/api/dms/clone-folder/", summary="Clone a folder structure and upload its contents into Alfresco")
-def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",description="The name of the parent folder")):
+# def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",description="The name of the parent folder")):
+def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",description="The name of the parent folder"), user = Depends(verify_token)):
     try:
         if os.path.isdir(request.folder_path):
             logger.info(f"Cloning folder structure from '{request.folder_path}' to Alfresco...")

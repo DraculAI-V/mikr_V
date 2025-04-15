@@ -2,6 +2,7 @@ __pycache__/
 backendEnv/
 .dockerignore
 
+env/
 backend/logs
 .vscode/
 .venv
