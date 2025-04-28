@@ -26,7 +26,7 @@ app = FastAPI(title="Logging Service")
 
 # Import and include routers
 from routes.auth_logs import router as auth_logs    
-from routes.chatbot_logs import router as chatbot_log
+from routes.chatbot_logs import router as chatbot_logs
 from routes.dms_logs import router as dms_logs
 from routes.search_logs import router as search_logs
 
