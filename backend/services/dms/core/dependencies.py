@@ -160,12 +160,57 @@ def get_file_metadata_from_db(node_id: str):
         "author": file_metadata.get("author", "N/A"),
         "status": file_metadata.get("status", random.choice(["trained", "untrained"])),
         "file_summary": file_metadata.get("file_summary", "N/A"),
-        "uploaded_at": file_metadata.get("uploaded_at", datetime.now().isoformat()),
+        "uploaded_at": file_metadata.get("uploaded_at", datetime.now().strftime("%d/%m/%Y")),
         "alfresco_path": file_metadata.get("alfresco_path", "N/A")
     }
 
+# def format_metadata_response(doc):
+#     """Properly formats the document with clean additionalAttributes"""
+#     response = {
+#         "_id": str(doc["_id"]),
+#         "node_id": doc["node_id"],
+#         "file_name": doc["file_name"],
+#         "file_type": doc["file_type"],
+#         "file_size": doc["file_size"],
+#         "category": doc.get("category", "N/A"),
+#         "author": doc.get("author", "N/A"),
+#         "status": doc.get("status", "untrained"),
+#         "file_summary": doc.get("file_summary"),
+#         "uploaded_at": doc["uploaded_at"],
+#         "alfresco_path": doc["alfresco_path"],
+#         "last_updated": doc.get("last_updated"),
+#         "additionalAttributes": {}
+#     }
+    
+#     if isinstance(response["last_updated"], dict) and "$date" in response["last_updated"]:
+#         response["last_updated"] = response["last_updated"]["$date"]
+    
+#     additional_attrs = {
+#         k: v for k, v in doc.items()
+#         if k not in STANDARD_FIELDS and not k.startswith("_")
+#     }
+    
+#     if "additionalAttributes" in additional_attrs:
+#         nested_attrs = additional_attrs.pop("additionalAttributes")
+#         additional_attrs.update(nested_attrs)
+    
+#     response["additionalAttributes"] = additional_attrs
+#     return response
+
+
 def format_metadata_response(doc):
-    """Properly formats the document with clean additionalAttributes"""
+    
+    def format_date(date):
+        if isinstance(date, str):
+            try:
+                parsed_date = datetime.fromisoformat(date)
+                return parsed_date.strftime("%d/%m/%Y")
+            except ValueError:
+                return date
+        elif isinstance(date, datetime):
+            return date.strftime("%d/%m/%Y")
+        return date
+
     response = {
         "_id": str(doc["_id"]),
         "node_id": doc["node_id"],
@@ -176,14 +221,14 @@ def format_metadata_response(doc):
         "author": doc.get("author", "N/A"),
         "status": doc.get("status", "untrained"),
         "file_summary": doc.get("file_summary"),
-        "uploaded_at": doc["uploaded_at"],
+        "uploaded_at": format_date(doc["uploaded_at"]),
         "alfresco_path": doc["alfresco_path"],
-        "last_updated": doc.get("last_updated"),
+        "last_updated": format_date(doc.get("last_updated")),
         "additionalAttributes": {}
     }
     
     if isinstance(response["last_updated"], dict) and "$date" in response["last_updated"]:
-        response["last_updated"] = response["last_updated"]["$date"]
+        response["last_updated"] = format_date(response["last_updated"]["$date"])
     
     additional_attrs = {
         k: v for k, v in doc.items()
@@ -196,6 +241,8 @@ def format_metadata_response(doc):
     
     response["additionalAttributes"] = additional_attrs
     return response
+
+
 
 # summarizer = pipeline("summarization", model="facebook/bart-large-cnn")
 

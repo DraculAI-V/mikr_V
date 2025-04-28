@@ -63,24 +63,48 @@ services:
   #       ipv4_address: 172.18.0.20
       
 
-  # auth_service:
-  #   image: auth_service:mikr_v0.0.0
-  #   container_name: auth
-  #   # network_mode: "host"
+  auth_service:
+    image: auth_service:mikr_v0.0.0
+    container_name: auth
+    # network_mode: "host"
 
-  #   build:
-  #     context: ../backend
-  #     dockerfile: ../deployment/docker/Dockerfile.auth
-  #   ports:
-  #     - "8500:8500"
-  #   env_file:
-  #     - envs/auth.env
-  #   volumes:
-  #     - ./database/ssl:/etc/ssl/mongo
-  #   networks:
-  #     app_network:
-  #       ipv4_address: 172.18.0.11
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.auth
+    ports:
+      - "8500:8500"
+    env_file:
+      - envs/auth.env
+    volumes:
+      - ./database/ssl:/etc/ssl/mongo
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.11
 
+  chatbot_service:
+    image: chatbot_service:mikr_v0.0.0
+    container_name: chatbot
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    runtime: nvidia
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.chatbot
+    volumes:
+      # - /media/ailab/DATA2/saurav/chatbot_mount
+      - ./chatbot_mount:/app/chatbot_mount
+    ports:
+      - "8600:8600"
+    env_file:
+      - envs/chatbot.env
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.12
   # chatbot_service:
   #   image: chatbot_service:mikr_v0.0.0
   #   container_name: chatbot
@@ -102,43 +126,49 @@ services:
   #     - "8600:8600"
   #   env_file:
   #     - envs/chatbot.env
-  #   networks:
-  #     app_network:
-  #       ipv4_address: 172.18.0.12
-  
-  # ollama_service:
-  #   image: ollama/ollama:0.4.2
-  #   container_name: ollama
-  #   ports:
-  #     - "11434:11434"
-  #   volumes:
-  #     - ./chatbot_mount/ollama_llama_4GB:/root/.ollama
   #   deploy:
   #     resources:
   #       reservations:
   #         devices:
   #           - driver: nvidia
   #             count: all
-  #             capabilities: [gpu]  
-  #   expose:
-  #     - 11434
+  #             capabilities: [gpu]    
   #   networks:
   #     app_network:
-  #       ipv4_address: 172.18.0.15
+  #       ipv4_address: 172.18.0.12
+  ollama_service:
+    image: ollama/ollama:0.4.2
+    container_name: ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ./chatbot_mount/ollama_llama_4GB:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]  
+    expose:
+      - 11434
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.15
 
-  # dms_service:
-  #   image: dms_service:mikr_v0.0.0
-  #   container_name: dms
-  #   build:
-  #     context: ../backend
-  #     dockerfile: ../deployment/docker/Dockerfile.dms
-  #   ports:
-  #     - "8700:8700"
-  #   env_file:
-  #     - envs/dms.env
-  #   networks:
-  #     app_network:
-  #       ipv4_address: 172.18.0.13
+  dms_service:
+    image: dms_service:mikr_v0.0.0
+    container_name: dms
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.dms
+    ports:
+      - "8700:8700"
+    env_file:
+      - envs/dms.env
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.13
 
   logging_service:
     image: logging_service:mikr_v0.0.0

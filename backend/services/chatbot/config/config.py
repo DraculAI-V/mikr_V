@@ -6,7 +6,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
 
 # Construct the path to the environment file for chatbot settings
-ENV_PATH = BASE_DIR / "deployment/envs/chatbot.env"
+ENV_PATH = BASE_DIR / "deployment/envs/chatbotdev.env"
 print(ENV_PATH)  # Print the environment file path for debugging purposes
 
 class ChatbotSettings(BaseSettings):
@@ -31,6 +31,7 @@ class ChatbotSettings(BaseSettings):
         vectordb_folder (str): Path to the folder containing vector database files
     """
     # LLM model configuration
+    BASE_URL: str = Field(alias='BASE_URL')
     MODEL_REPO: str = Field(alias='MODEL_REPO')  # Repository or path for the model
     TEMPERATURE: float = Field(alias='TEMPERATURE')  # Controls randomness (higher = more random)
     TOP_P: int = Field(alias='TOP_P')  # Nucleus sampling parameter (1-100)

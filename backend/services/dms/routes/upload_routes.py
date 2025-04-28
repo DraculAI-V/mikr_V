@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
 from datetime import datetime
 import os
 import requests
@@ -8,11 +8,13 @@ from core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, AL
 import magic
 from typing import Optional
 import random
+from verify_main import verify_token
 
 router = APIRouter()
 
 @router.post("/api/dms/upload-file/", summary="Upload a file to Alfresco and save metadata", response_model=MongoMetadata)
-async def upload_file(file: UploadFile = File(...)):
+# async def upload_file(file: UploadFile = File(...)):
+async def upload_file(file: UploadFile = File(...), user = Depends(verify_token)):
     try:
         file_location = f"/tmp/{file.filename}"
         with open(file_location, "wb") as f:

@@ -1,9 +1,10 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from typing import Optional, Dict, Any
 from datetime import datetime
 from bson import ObjectId
 from core.dependencies import MONGO_CLIENT, logger, STANDARD_FIELDS, format_metadata_response
+from verify_main import verify_token
 
 router = APIRouter()
 
@@ -19,9 +20,14 @@ class FileMetadataUpdate(BaseModel):
     additionalAttributes: Optional[Dict[str, Any]] = None
 
 @router.put("/api/dms/update-data/{file_name}")
+# async def update_file_metadata_by_name(
+#     file_name: str,
+#     update_data: FileMetadataUpdate
+# ):
 async def update_file_metadata_by_name(
     file_name: str,
-    update_data: FileMetadataUpdate
+    update_data: FileMetadataUpdate,
+    user = Depends(verify_token)
 ):
     try:
         db = MONGO_CLIENT["alfresco_files"]
