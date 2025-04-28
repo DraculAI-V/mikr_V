@@ -1,3 +1,5 @@
+import json
+import httpx
 from pydantic import EmailStr
 import logging
 from pymongo.encryption import Algorithm
@@ -21,7 +23,9 @@ from core.user.userManager import get_user_manager
 from core.dependencies import get_database_strategy, get_refresh_database_strategy
 from core.model.models import RefreshToken, User,Role
 from core.auth.backend import AuthBackend 
+from verify_main import verify_token
 
+LOGGING_URL = "http://logging:8800/api/logging/auth_logs"
 
 logger = logging.getLogger(__name__)
 
@@ -159,10 +163,32 @@ def get_auth_router(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=ErrorCode.LOGIN_USER_NOT_VERIFIED,
             )
+
         response = await backend.login(strategy,refresh_strategy, user)
+        print(response)
+        response_body = response.body.decode("utf-8") 
+        token_data = json.loads(response_body)
+        
+        access_token = token_data.get("access_token")
+
+        print(access_token)
+
+        header = {
+            "Authorization": f"Bearer {access_token}"  # Sending the token in the Authorization header
+        }
+
+        print("login header", header)
+
+        try:
+            async with httpx.AsyncClient() as client:
+                log_data = {
+                    "action": "login"
+                }
+                await client.get(LOGGING_URL, params=log_data, headers=header) 
+        except Exception as log_error:
+            logging.error(f"Error logging user action: {log_error}")
 
         await user_manager.on_after_login(user, request, response)
-
         return response
        
     
@@ -245,28 +271,81 @@ def get_auth_router(
 
 
 
+    # @router.post(
+    #     "/logout", name=f"auth:{backend.name}.logout", responses=logout_responses
+    # )
+    # async def logout(
+    #     request: Request,
+    #     user_token: Tuple[User, str] = Depends(get_current_user_token),
+    #     strategy: Strategy[User,BeanieObjectId] = Depends(backend.get_strategy),
+    #     refresh_strategy: Strategy[User,BeanieObjectId] = Depends(backend.get_refresh_strategy),
+    # ):
+    #     try:
+    #         user, token = user_token
+    #         print("user details", user)
+    #         print("user token", token)
+
+    #         refresh_token_doc = await RefreshToken.find_one(RefreshToken.user_id == user.id)
+    #         refresh_token = refresh_token_doc.token if refresh_token_doc else None
+    
+    #         await backend.logout(strategy, refresh_strategy, user, refresh_token)  
+
+    #         user.is_active = False
+    #         await user.replace()
+            
+            
+    #         return {"message": "Logged out successfully"}
+    #     except Exception as e:
+    #         raise HTTPException(
+    #             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+    #             detail="Error during logout " + str(e)
+    #         )
+    # return router
+
     @router.post(
         "/logout", name=f"auth:{backend.name}.logout", responses=logout_responses
     )
     async def logout(
         request: Request,
-        user_token: Tuple[User, str] = Depends(get_current_user_token),
+        user_token = Depends(verify_token),
         strategy: Strategy[User,BeanieObjectId] = Depends(backend.get_strategy),
         refresh_strategy: Strategy[User,BeanieObjectId] = Depends(backend.get_refresh_strategy),
-    ):
+    ): 
         try:
-            user, token = user_token
+            user_data = user_token["user"]
+            access_token = user_token["access_token"]
+            print("user details", user_data)
+            print("user token", access_token )
+
+            user = await User.get(user_data["id"])
+            if not user:
+                raise HTTPException(status_code=404, detail="User not found")
 
             refresh_token_doc = await RefreshToken.find_one(RefreshToken.user_id == user.id)
             refresh_token = refresh_token_doc.token if refresh_token_doc else None
+
+            header = {
+            "Authorization": f"Bearer {access_token}"
+            }
+
+            print("logout header", header)
+
+            try:
+                async with httpx.AsyncClient() as client:
+                    log_data = {
+                        "action": "logout"
+                    }
+                    await client.get(LOGGING_URL, params=log_data, headers=header) 
+            except Exception as log_error:
+                logging.error(f"Error logging user action: {log_error}")
     
             await backend.logout(strategy, refresh_strategy, user, refresh_token)  
 
             user.is_active = False
             await user.replace()
             
-            
             return {"message": "Logged out successfully"}
+        
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -274,7 +353,6 @@ def get_auth_router(
             )
     return router
 
-    
 
 
 RESET_PASSWORD_RESPONSES: OpenAPIResponseType = {

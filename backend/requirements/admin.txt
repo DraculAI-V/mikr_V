@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+python-multipart
+httpx
+beanie
+motor
+pymongo
+pydantic-settings
