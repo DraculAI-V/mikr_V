@@ -6,3 +6,4 @@ beanie
 pymongo
 motor
 uvicorn
+httpx
