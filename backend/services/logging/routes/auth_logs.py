@@ -48,7 +48,9 @@ def cleanup_old_logs():
 cleanup_old_logs()
 
 @router.get("/api/logging/auth_logs")
-def user_action( action:str, user_name = Depends(verify_token)):
+def user_action( action:str, user = Depends(verify_token)):
+    user_details=user["user"]
+    user_email=user_details.get("email")
     current_time = datetime.now()
-    log_message = f"{action} | User: {user_name}, Time: {current_time.strftime('%Y-%m-%d %H:%M:%S')}"
+    log_message = f"{action} | User_email: {user_email}, Time: {current_time.strftime('%Y-%m-%d %H:%M:%S')}"
     logger.info(log_message)

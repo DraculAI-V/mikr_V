@@ -2,19 +2,17 @@ import logging
 import os
 from datetime import datetime, timedelta
 from logging.handlers import RotatingFileHandler
-from fastapi import APIRouter,Depends
+from fastapi import APIRouter, Depends
 from verify_main import verify_token
 
-# Create logs directory if not exists
+# Setup
 LOG_DIR = "logs/dms_logs"
 os.makedirs(LOG_DIR, exist_ok=True)
-
-# Get current date
 current_date = datetime.now()
-month_year_format = current_date.strftime("%Y_%m")  # Example: "2024_03"
-log_filename = f"{LOG_DIR}/dms_logs_{month_year_format}.log"
+month_year_format = current_date.strftime("%Y_%m") 
 
-# Rolling last 30 days log file
+# Log file paths
+log_filename = f"{LOG_DIR}/dms_logs_{month_year_format}.log"
 last_30_days_log = f"{LOG_DIR}/dms_logs_last_30_days.log"
 
 # Configure Monthly Logging
@@ -28,14 +26,18 @@ last_30_days_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s
 # Setup Logger
 logger = logging.getLogger("DBMSLogger")
 logger.setLevel(logging.INFO)
-logger.addHandler(monthly_handler)
-logger.addHandler(last_30_days_handler)
 
+# Avoid adding handlers multiple times
+if not logger.hasHandlers():
+    logger.addHandler(monthly_handler)
+    logger.addHandler(last_30_days_handler)
+
+# APIRouter
 router = APIRouter()
 
 def cleanup_old_logs():
     """Deletes logs older than one year for the same month."""
-    last_year = (current_date - timedelta(days=365)).strftime("%Y_%m")  # Example: "2023_03"
+    last_year = (current_date - timedelta(days=365)).strftime("%Y_%m")
     old_log_filename = f"{LOG_DIR}/dms_logs_{last_year}.log"
 
     if os.path.exists(old_log_filename):
@@ -43,17 +45,18 @@ def cleanup_old_logs():
         print(f"Deleted old log file: {old_log_filename}")
 
 @router.get("/api/logging/dms_logs")
-def read_dms(action: str,document_name:str, document_id:str, user_name = Depends(verify_token)):
-
-   log_message = f"{action} | User: {user_name} | Document_Name: {document_name} | Document_id: {document_id}"
-   logger.info(log_message)
+def log_dms_action(action: str, document_name: str, document_id: str, user=Depends(verify_token)):
+    user_email = user["user"].get("email")
+    log_message = f"{action} | User_email: {user_email} | Document_Name: {document_name} | Document_id: {document_id}"
+    logger.info(log_message)
+    return {"status": "logged", "message": log_message}
 
 @router.get("/api/logging/meta_data")
-def read_dms(action:str, document_name: str, document_id:str, updates:str, user_name = Depends(verify_token)):
-
-   log_message = f"{action} | User: {user_name} | Document_Name: {document_name} | Document_id: {document_id} | Updates: {updates}"
-   logger.info(log_message)
+def log_dms_metadata(action: str, document_name: str, document_id: str, updates: str, user=Depends(verify_token)):
+    user_email = user["user"].get("email")
+    log_message = f"{action} | User_email: {user_email} | Document_Name: {document_name} | Document_id: {document_id} | Updates: {updates}"
+    logger.info(log_message)
+    return {"status": "logged", "message": log_message}
 
 # Run cleanup at startup
 cleanup_old_logs()
- 
