@@ -9,26 +9,26 @@ from verify_main import verify_token
 LOG_DIR = "logs/dms_logs"
 os.makedirs(LOG_DIR, exist_ok=True)
 current_date = datetime.now()
-month_year_format = current_date.strftime("%Y_%m") 
+month_year_format = current_date.strftime("%Y_%m")
 
 # Log file paths
 log_filename = f"{LOG_DIR}/dms_logs_{month_year_format}.log"
 last_30_days_log = f"{LOG_DIR}/dms_logs_last_30_days.log"
 
-# Configure Monthly Logging
-monthly_handler = RotatingFileHandler(log_filename, maxBytes=5 * 1024 * 1024, backupCount=3)
-monthly_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-
-# Configure Last 30 Days Logging
-last_30_days_handler = RotatingFileHandler(last_30_days_log, maxBytes=10 * 1024 * 1024, backupCount=5)
-last_30_days_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-
-# Setup Logger
+# Create logger
 logger = logging.getLogger("DBMSLogger")
 logger.setLevel(logging.INFO)
 
-# Avoid adding handlers multiple times
+# Only add handlers if not already added
 if not logger.hasHandlers():
+    formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+
+    monthly_handler = RotatingFileHandler(log_filename, maxBytes=5 * 1024 * 1024, backupCount=3)
+    monthly_handler.setFormatter(formatter)
+
+    last_30_days_handler = RotatingFileHandler(last_30_days_log, maxBytes=10 * 1024 * 1024, backupCount=5)
+    last_30_days_handler.setFormatter(formatter)
+
     logger.addHandler(monthly_handler)
     logger.addHandler(last_30_days_handler)
 
@@ -42,22 +42,40 @@ def cleanup_old_logs():
 
     if os.path.exists(old_log_filename):
         os.remove(old_log_filename)
-        print(f"Deleted old log file: {old_log_filename}")
+        logger.info(f"Deleted old log file: {old_log_filename}")
 
 @router.get("/api/logging/dms_logs")
-def log_dms_action(action: str, document_name: str, document_id: str, user=Depends(verify_token)):
-    user_email = user["user"].get("email")
-    log_message = f"{action} | User_email: {user_email} | Document_Name: {document_name} | Document_id: {document_id}"
-    print(f"logged message:",log_message)
+def log_dms_action(
+    action: str,
+    document_name: str,
+    document_id: str,
+    user: dict = Depends(verify_token)
+) -> dict:
+    user_email = user.get("user", {}).get("email", "unknown")
+    timestamp = datetime.now().isoformat()
+    log_message = (
+        f"Time: {timestamp} | Action: {action} | User_email: {user_email} | "
+        f"Document_Name: {document_name} | Document_id: {document_id}"
+    )
     logger.info(log_message)
     return {"status": "logged", "message": log_message}
 
 @router.get("/api/logging/meta_data")
-def log_dms_metadata(action: str, document_name: str, document_id: str, updates: str, user=Depends(verify_token)):
-    user_email = user["user"].get("email")
-    log_message = f"{action} | User_email: {user_email} | Document_Name: {document_name} | Document_id: {document_id} | Updates: {updates}"
+def log_dms_metadata(
+    action: str,
+    document_name: str,
+    document_id: str,
+    updates: str,
+    user: dict = Depends(verify_token)
+) -> dict:
+    user_email = user.get("user", {}).get("email", "unknown")
+    timestamp = datetime.now().isoformat()
+    log_message = (
+        f"Time: {timestamp} | Action: {action} | User_email: {user_email} | "
+        f"Document_Name: {document_name} | Document_id: {document_id} | Updates: {updates}"
+    )
     logger.info(log_message)
     return {"status": "logged", "message": log_message}
 
-# Run cleanup at startup
+# Run cleanup immediately (optionally move to app startup event)
 cleanup_old_logs()
