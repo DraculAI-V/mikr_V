@@ -1,7 +1,7 @@
 import logging
 import os
 from datetime import datetime, timedelta
-from fastapi import APIRouter,Depends
+from fastapi import APIRouter, Depends
 from logging.handlers import RotatingFileHandler
 from verify_main import verify_token
 
@@ -27,30 +27,35 @@ last_30_days_handler.setFormatter(formatter)
 
 logger = logging.getLogger("AuthLogger")
 logger.setLevel(logging.INFO)
-logger.addHandler(monthly_handler)
-logger.addHandler(last_30_days_handler)
+
+# Avoid adding duplicate handlers if already configured
+if not logger.hasHandlers():
+    logger.addHandler(monthly_handler)
+    logger.addHandler(last_30_days_handler)
 
 router = APIRouter()
 
-active_users = {}
-INACTIVITY_THRESHOLD = timedelta(minutes=30)
+# Placeholder for future use
+# active_users = {}
+# INACTIVITY_THRESHOLD = timedelta(minutes=30)
 
 def cleanup_old_logs():
     """Deletes logs older than one year for the same month."""
-    last_year = (current_date - timedelta(days=365)).strftime("%Y_%m")  # Example: "2023_03"
+    last_year = (current_date - timedelta(days=365)).strftime("%Y_%m")
     old_log_filename = f"{LOG_DIR}/login_logout_logs_{last_year}.log"
 
     if os.path.exists(old_log_filename):
         os.remove(old_log_filename)
-        print(f"Deleted old log file: {old_log_filename}")
+        logger.info(f"Deleted old log file: {old_log_filename}")
 
 # Run cleanup at startup
 cleanup_old_logs()
 
 @router.get("/api/logging/auth_logs")
-def user_action( action:str, user = Depends(verify_token)):
-    user_details=user["user"]
-    user_email=user_details.get("email")
+def user_action(action: str, user=Depends(verify_token)):
+    user_details = user["user"]
+    user_email = user_details.get("email")
     current_time = datetime.now()
     log_message = f"{action} | User_email: {user_email}, Time: {current_time.strftime('%Y-%m-%d %H:%M:%S')}"
     logger.info(log_message)
+    return {"status": "logged", "action": action}
