@@ -9,20 +9,20 @@ import uvicorn
 app = FastAPI(title="Logging Service")
 
 # Setup Logging
-#LOG_DIR = "logs"
-#os.makedirs(LOG_DIR, exist_ok=True)
-#log_filename = os.path.join(LOG_DIR, "server.log")
+LOG_DIR = "logs"
+os.makedirs(LOG_DIR, exist_ok=True)
+log_filename = os.path.join(LOG_DIR, "server.log")
 
-#logger = logging.getLogger("MainLogger")
-#logger.setLevel(logging.INFO)
+logger = logging.getLogger("MainLogger")
+logger.setLevel(logging.INFO)
 
 # Create a Rotating File Handler
-#handler = RotatingFileHandler(log_filename, maxBytes=5 * 1024 * 1024, backupCount=3)
-#handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-#logger.addHandler(handler)
+handler = RotatingFileHandler(log_filename, maxBytes=5 * 1024 * 1024, backupCount=3)
+handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+logger.addHandler(handler)
 
 # Ensure routes folder is accessible
-#sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 # Import and include routers
 from routes.auth_logs import router as auth_logs    

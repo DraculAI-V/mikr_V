@@ -48,6 +48,7 @@ def cleanup_old_logs():
 def log_dms_action(action: str, document_name: str, document_id: str, user=Depends(verify_token)):
     user_email = user["user"].get("email")
     log_message = f"{action} | User_email: {user_email} | Document_Name: {document_name} | Document_id: {document_id}"
+    print(f"logged message:",log_message)
     logger.info(log_message)
     return {"status": "logged", "message": log_message}
 

@@ -144,19 +144,20 @@ services:
   #     app_network:
   #       ipv4_address: 172.18.0.15
 
-  # dms_service:
-  #   image: dms_service:mikr_v0.0.0
-  #   container_name: dms
-  #   build:
-  #     context: ../backend
-  #     dockerfile: ../deployment/docker/Dockerfile.dms
-  #   ports:
-  #     - "8700:8700"
-  #   env_file:
-  #     - envs/dms.env
-  #   networks:
-  #     app_network:
-  #       ipv4_address: 172.18.0.13
+  dms_service:
+    image: dms_service:mikr_v0.0.0
+    container_name: dms
+    build:
+      context: ../backend
+      dockerfile: ../deployment/docker/Dockerfile.dms
+    ports:
+      - "8700:8700"
+    env_file:
+      - envs/dms.env
+    networks:
+      alfresco_net: {}
+      app_network:
+        ipv4_address: 172.18.0.13
 
   logging_service:
     image: logging_service:mikr_v0.0.0
@@ -186,6 +187,9 @@ services:
   #     - app_network
 
 networks:
+  alfresco_net:
+    external: true
+    name: alfresco_default
   app_network:
     name: app_network
     ipam:

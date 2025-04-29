@@ -8,6 +8,7 @@ docx2txt
 exceptiongroup
 fastapi
 h11
+httpx
 idna
 iso8601
 # libmagic

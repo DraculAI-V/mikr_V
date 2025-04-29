@@ -53,7 +53,8 @@ async def upload_file(file: UploadFile = File(...),parent_name : str = Query(...
         file_node_id = upload_file_to_alfresco(parent_id, file_location, file.filename)
         os.remove(file_location)
 
-        alfresco_path = f"http://localhost/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{file.filename}"
+        # alfresco_path = f"http://localhost/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{file.filename}"
+        alfresco_path = f"http://proxy:8080/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{file.filename}"
 
         metadata = {
             "node_id": file_node_id,

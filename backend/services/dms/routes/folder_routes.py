@@ -180,7 +180,9 @@ def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collec
             file_node_id = upload_file_to_alfresco(alfresco_parent_folder_id, item_path, item)
             
             if file_node_id:
-                alfresco_path = f"http://localhost/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{item}"
+                # alfresco_path = f"http://localhost/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{item}"
+                alfresco_path = f"http://proxy:8080/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{item}"
+
                 
                 file_metadata = {
                     "node_id": file_node_id,
