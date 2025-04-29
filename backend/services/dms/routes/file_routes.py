@@ -34,8 +34,8 @@ def get_file(node_id: str,user = Depends(verify_token)):
 
 
 @router.get("/api/dms/get-file-by-name/{file_name}")
-# async def get_file_by_name(file_name: str):
-async def get_file_by_name(file_name: str, user = Depends(verify_token)):
+async def get_file_by_name(file_name: str):
+# async def get_file_by_name(file_name: str, user = Depends(verify_token)):
 
     try:
         db = MONGO_CLIENT["alfresco_files"]
@@ -89,8 +89,16 @@ async def get_file_by_name(file_name: str, user = Depends(verify_token)):
 
 @router.delete("/api/dms/delete/{node_id}")
 # def delete_file_or_folder(node_id: str):
-def delete_file_or_folder(node_id: str, user = Depends(verify_token)):
+def delete_file_or_folder(node_id: str, user_token = Depends(verify_token)):
     try:
+        user_data = user_token["user"]
+        access_token = user_token["access_token"]
+
+        log_header = {
+            "Authorization": f"Bearer {access_token}"
+        }
+
+
         status_code, response_text = delete_node(node_id)
         
         if status_code == 204:
@@ -116,8 +124,8 @@ def delete_file_or_folder(node_id: str, user = Depends(verify_token)):
                             "document_id":node_id
                         }
 
-                        # response=requests.get(LOGGING_URL,params=log_data)
-                        # print(response.status_code)
+                        response=requests.get(LOGGING_URL,params=log_data,headers=log_header)
+                        print(response.status_code)
 
                         return {
                             "message": "Folder deleted from both Alfresco and MongoDB",
@@ -145,8 +153,8 @@ def delete_file_or_folder(node_id: str, user = Depends(verify_token)):
                             "document_id": node_id
                         }
 
-                        # response = requests.get(LOGGING_URL, params=log_data)
-                        # logger.info(f"Logging response status: {response.status_code}")
+                        response = requests.get(LOGGING_URL, params=log_data,headers=log_header)
+                        logger.info(f"Logging response status: {response.status_code}")
 
                         return {
                             "message": "File deleted from both Alfresco and MongoDB",
@@ -187,8 +195,15 @@ def delete_file_or_folder(node_id: str, user = Depends(verify_token)):
 
 @router.delete("/api/dms/delete-by-name/{file_name}")
 # def delete_file_by_name(file_name: str):
-def delete_file_by_name(file_name: str, user = Depends(verify_token)):
+def delete_file_by_name(file_name: str, user_token = Depends(verify_token)):
     try:
+        user_data = user_token["user"]
+        access_token = user_token["access_token"]
+
+        log_header = {
+            "Authorization": f"Bearer {access_token}"
+        }
+
         db = MONGO_CLIENT["alfresco_files"]
         collection = db["files"]
         
@@ -229,8 +244,8 @@ def delete_file_by_name(file_name: str, user = Depends(verify_token)):
             "document_name": file_name,
             "document_id": node_id
         }
-        # response = requests.get(LOGGING_URL, params=log_data)
-        # logger.info(f"Logging response status: {response.status_code}")
+        response = requests.get(LOGGING_URL, params=log_data, headers=log_header)
+        logger.info(f"Logging response status: {response.status_code}")
         return {
             "message": "File deleted successfully from both Alfresco and MongoDB",
             "file_name": file_name,

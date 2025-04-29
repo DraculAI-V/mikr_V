@@ -1,10 +1,10 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Query
 from datetime import datetime
 import os
 import requests
 from bson import ObjectId
 from core.model.models import MongoMetadata
-from core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, ALFRESCO_URL, MONGO_CLIENT, LOGGING_URL, logger, extract_file_summary
+from core.dependencies import upload_file_to_alfresco, PARENT_FOLDER_NODE_ID, MONGO_CLIENT, LOGGING_URL, logger, extract_file_summary
 import magic
 from typing import Optional
 import random
@@ -13,8 +13,32 @@ from verify_main import verify_token
 router = APIRouter()
 
 @router.post("/api/dms/upload-file/", summary="Upload a file to Alfresco and save metadata", response_model=MongoMetadata)
-# async def upload_file(file: UploadFile = File(...)):
-async def upload_file(file: UploadFile = File(...), user = Depends(verify_token)):
+# async def upload_file(file: UploadFile = File(...), parent_name : str = Query(...,description="The name of the parent folder")):
+async def upload_file(file: UploadFile = File(...),parent_name : str = Query(...,description="The name of the parent folder"), user_token = Depends(verify_token)):
+
+    access_token = user_token["access_token"]
+
+    log_header = {
+        "Authorization": f"Bearer {access_token}"
+    }
+
+    db = MONGO_CLIENT["alfresco_files"]
+    collection = db["files"]
+    folders_collection =db["folders"]
+
+    if parent_name=="root":
+        parent_id=PARENT_FOLDER_NODE_ID
+    
+    else:
+        folder_record = folders_collection.find_one({"folder_name":parent_name})
+
+        if not folder_record:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Folder with name '{parent_name}' not found in database"
+            )
+        parent_id=folder_record["node_id"]
+
     try:
         file_location = f"/tmp/{file.filename}"
         with open(file_location, "wb") as f:
@@ -26,7 +50,7 @@ async def upload_file(file: UploadFile = File(...), user = Depends(verify_token)
         
         file_summary = extract_file_summary(file_location, mime_type)
         
-        file_node_id = upload_file_to_alfresco(PARENT_FOLDER_NODE_ID, file_location, file.filename)
+        file_node_id = upload_file_to_alfresco(parent_id, file_location, file.filename)
         os.remove(file_location)
 
         alfresco_path = f"http://localhost/share/proxy/alfresco/slingshot/node/content/workspace/SpacesStore/{file_node_id}/{file.filename}"
@@ -52,11 +76,8 @@ async def upload_file(file: UploadFile = File(...), user = Depends(verify_token)
             "document_id":file_node_id
         }
 
-        # response=requests.get(LOGGING_URL,params=log_data)
-        # print(response.status_code)
-
-        db = MONGO_CLIENT["alfresco_files"]
-        collection = db["files"]
+        response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
+        print(response.status_code)
         
         result = collection.insert_one(metadata)
         inserted_id = result.inserted_id

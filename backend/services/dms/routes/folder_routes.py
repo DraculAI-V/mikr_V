@@ -20,8 +20,14 @@ router = APIRouter()
 def create_folder(
     parent_name : str = Query(...,description="The name of the parent folder"),
     folder_name : str = Query(...,description="The name of the folder to be created"),
-    user = Depends(verify_token)
+    user_token = Depends(verify_token)
 ):
+    access_token = user_token["access_token"]
+
+    log_header = {
+            "Authorization": f"Bearer {access_token}"
+    }
+
     db = MONGO_CLIENT["alfresco_files"]
     folders_collection = db["folders"]
 
@@ -56,8 +62,8 @@ def create_folder(
         "document_id":folder_id
     }
 
-    # response=requests.get(LOGGING_URL,params=log_data)
-    # print(response.status_code)
+    response=requests.get(LOGGING_URL,params=log_data,headers=log_header)
+    print(response.status_code)
 
     folders_collection.insert_one(folder_metadata)
 
@@ -70,8 +76,14 @@ class FolderCloneRequest(BaseModel):
 
 @router.post("/api/dms/clone-folder/", summary="Clone a folder structure and upload its contents into Alfresco")
 # def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",description="The name of the parent folder")):
-def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",description="The name of the parent folder"), user = Depends(verify_token)):
+def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",description="The name of the parent folder"), user_token = Depends(verify_token)):
     try:
+        access_token = user_token["access_token"]
+
+        log_header = {
+            "Authorization": f"Bearer {access_token}"
+        }
+
         if os.path.isdir(request.folder_path):
             logger.info(f"Cloning folder structure from '{request.folder_path}' to Alfresco...")
 
@@ -107,7 +119,17 @@ def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",d
             }
             folders_collection.insert_one(folder_metadata)
 
-            clone_folder_structure(request.folder_path, root_folder_id, folders_collection, files_collection)
+            log_data= {
+                    "user_name":"Admin",
+                    "action":"Created Folder",
+                    "document_name":root_folder_name,
+                    "document_id":root_folder_id
+                }
+            
+            response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
+            print(response.status_code)
+
+            clone_folder_structure(request.folder_path, root_folder_id, folders_collection, files_collection, access_token)
 
             
             return {"message": "Folder structure cloned successfully"}
@@ -118,7 +140,7 @@ def clone_folder(request: FolderCloneRequest, parent_name : str = Query("root",d
         logger.error(f"Error cloning folder: {e}")
         return {"error": str(e)}
 
-def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collection, files_collection):
+def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collection, files_collection, access_token):
     for item in os.listdir(local_path):
         item_path = os.path.join(local_path, item)
         if os.path.isdir(item_path):
@@ -139,8 +161,12 @@ def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collec
                     "document_id":new_folder_id
                 }
 
-                # response=requests.get(LOGGING_URL,params=log_data)
-                # print(response.status_code)
+                log_header = {
+                    "Authorization": f"Bearer {access_token}"
+                }
+
+                response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
+                print(response.status_code)
 
                 folders_collection.insert_one(folder_metadata)
                 
@@ -177,8 +203,12 @@ def clone_folder_structure(local_path, alfresco_parent_folder_id, folders_collec
                     "document_id":file_node_id
                 }
 
-                # response=requests.get(LOGGING_URL,params=log_data)
-                # print(response.status_code)
+                log_header = {
+                    "Authorization": f"Bearer {access_token}"
+                }
+
+                response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
+                print(response.status_code)
 
                 files_collection.insert_one(file_metadata)
             else:
