@@ -9,13 +9,13 @@ from verify_main import verify_token
 LOG_DIR = "logs/search_logs"
 os.makedirs(LOG_DIR, exist_ok=True)
 
-# Get current date for log naming
+# Current date for log filenames
 current_date = datetime.now()
 month_year_format = current_date.strftime("%Y_%m")
 log_filename = f"{LOG_DIR}/search_logs_{month_year_format}.log"
 last_30_days_log = f"{LOG_DIR}/search_logs_last_30_days.log"
 
-# Setup logger
+# Logger setup
 logger = logging.getLogger("UserSearchLogger")
 logger.setLevel(logging.INFO)
 
@@ -29,7 +29,6 @@ if not logger.hasHandlers():
     last_30_days_handler = RotatingFileHandler(last_30_days_log, maxBytes=10 * 1024 * 1024, backupCount=5)
     last_30_days_handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
 
-    # Add handlers
     logger.addHandler(monthly_handler)
     logger.addHandler(last_30_days_handler)
 
@@ -37,10 +36,11 @@ if not logger.hasHandlers():
 router = APIRouter()
 
 @router.get("/api/logging/search_logs")
-def log_user_query(query: str, user=Depends(verify_token)):
-    """Logs user queries with timestamp."""
-    user_email = user["user"].get("email")
-    log_message = f"User: {user_email} | Query: {query}"
+def log_user_query(query: str, user: dict = Depends(verify_token)) -> dict:
+    """Logs user search queries."""
+    user_email = user.get("user", {}).get("email", "unknown")
+    timestamp = datetime.now().isoformat()
+    log_message = f"Time: {timestamp} | User: {user_email} | Query: {query}"
     logger.info(log_message)
     return {"status": "logged", "message": log_message}
 
@@ -51,7 +51,7 @@ def cleanup_old_logs():
 
     if os.path.exists(old_log_filename):
         os.remove(old_log_filename)
-        print(f"Deleted old log file: {old_log_filename}")
+        logger.info(f"Deleted old log file: {old_log_filename}")
 
-# Run cleanup on import
+# Run cleanup at module load (or switch to FastAPI startup event for app-wide usage)
 cleanup_old_logs()

@@ -1,20 +1,19 @@
-# Use Python 3.10 slim version as the base image
 FROM python:3.10-slim
 
-# Set the working directory inside the container
 WORKDIR /app
 
-# Copy requirements first for better Docker caching
+# Use correct requirements file
 COPY requirements/logging.txt requirements.txt
-COPY base/verify_main.py .
-# Install dependencies
+
+# Rename the FastAPI entry file during copy
+COPY base/verify_main.py main.py
+
+# Install dependencies without pip cache
 RUN pip install -r requirements.txt
 
-# Copy the auth service recursively
+# Copy the service code
 COPY services/logging .
 
-# Expose port 8500
 EXPOSE 8800
 
-# Run FastAPI using Uvicorn
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8800"]
