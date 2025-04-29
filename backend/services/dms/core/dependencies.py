@@ -7,8 +7,9 @@ import PyPDF2
 import docx2txt
 import random
 from pathlib import Path
+import magic
 import mimetypes
-from typing import Optional
+from typing import Optional, List, Dict, Any
 from logging.handlers import RotatingFileHandler
 from datetime import datetime
 from pymongo import MongoClient
@@ -164,38 +165,103 @@ def get_file_metadata_from_db(node_id: str):
         "alfresco_path": file_metadata.get("alfresco_path", "N/A")
     }
 
-# def format_metadata_response(doc):
-#     """Properly formats the document with clean additionalAttributes"""
-#     response = {
-#         "_id": str(doc["_id"]),
-#         "node_id": doc["node_id"],
-#         "file_name": doc["file_name"],
-#         "file_type": doc["file_type"],
-#         "file_size": doc["file_size"],
-#         "category": doc.get("category", "N/A"),
-#         "author": doc.get("author", "N/A"),
-#         "status": doc.get("status", "untrained"),
-#         "file_summary": doc.get("file_summary"),
-#         "uploaded_at": doc["uploaded_at"],
-#         "alfresco_path": doc["alfresco_path"],
-#         "last_updated": doc.get("last_updated"),
-#         "additionalAttributes": {}
-#     }
+
+def fetch_alfresco_tree(folder_id: str) -> List[Dict[str, Any]]:
+    """Enhanced version with MIME type detection and file summary support"""
+    files = []
+    mime = magic.Magic(mime=True)
     
-#     if isinstance(response["last_updated"], dict) and "$date" in response["last_updated"]:
-#         response["last_updated"] = response["last_updated"]["$date"]
+    def traverse_folder(node_id: str):
+        url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}/children"
+        response = requests.get(url, headers=admin_headers)
+        response.raise_for_status()
+        
+        for entry in response.json()["list"]["entries"]:
+            item = entry["entry"]
+            if item["isFolder"]:
+                traverse_folder(item["id"])
+            else:
+                temp_path = None
+                try:
+                    # Download file temporarily for summary extraction
+                    content_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{item['id']}/content"
+                    temp_path = f"/tmp/{item['name']}"
+                    with requests.get(content_url, headers=admin_headers, stream=True) as r:
+                        r.raise_for_status()
+                        with open(temp_path, 'wb') as f:
+                            for chunk in r.iter_content(chunk_size=8192):
+                                f.write(chunk)
+                    
+                    mime_type = mime.from_file(temp_path)
+                    file_summary = extract_file_summary(temp_path, mime_type)
+                    
+                    files.append({
+                        "node_id": item["id"],
+                        "file_name": item["name"],
+                        "created_at": item["createdAt"],
+                        "modified_at": item["modifiedAt"],
+                        "file_size": item.get("content", {}).get("sizeInBytes", 0),
+                        "mime_type": mime_type,
+                        "file_summary": file_summary,
+                        "temp_path": temp_path
+                    })
+                except Exception as e:
+                    logger.error(f"Error processing file {item['name']}: {str(e)}")
+                    files.append({
+                        "node_id": item["id"],
+                        "file_name": item["name"],
+                        "created_at": item["createdAt"],
+                        "modified_at": item["modifiedAt"],
+                        "file_size": item.get("content", {}).get("sizeInBytes", 0),
+                        "mime_type": "application/octet-stream",
+                        "file_summary": "",
+                        "temp_path": temp_path
+                    })
+                finally:
+                    if temp_path and os.path.exists(temp_path):
+                        try:
+                            os.remove(temp_path)
+                        except Exception as e:
+                            logger.error(f"Error cleaning up temp file {temp_path}: {str(e)}")
     
-#     additional_attrs = {
-#         k: v for k, v in doc.items()
-#         if k not in STANDARD_FIELDS and not k.startswith("_")
-#     }
+    traverse_folder(folder_id)
+    return files
+
+# def fetch_alfresco_tree(folder_id):
+#     """Recursively fetch all files from Alfresco with pagination support"""
+#     files = []
     
-#     if "additionalAttributes" in additional_attrs:
-#         nested_attrs = additional_attrs.pop("additionalAttributes")
-#         additional_attrs.update(nested_attrs)
+#     def traverse_folder(node_id, skip_count=0, max_items=100):
+#         url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}/children"
+#         params = {
+#             "skipCount": skip_count,
+#             "maxItems": max_items
+#         }
+#         response = requests.get(url, headers=admin_headers, params=params)
+#         response.raise_for_status()
+#         data = response.json()
+        
+#         for entry in data["list"]["entries"]:
+#             item = entry["entry"]
+#             if item["isFolder"]:
+#                 traverse_folder(item["id"])
+#             else:
+#                 files.append({
+#                     "node_id": item["id"],
+#                     "file_name": item["name"],
+#                     "created_at": item["createdAt"],
+#                     "modified_at": item["modifiedAt"],
+#                     "size": item.get("content", {}).get("sizeInBytes", 0),
+#                     "mime_type": item.get("content", {}).get("mimeType", "")
+#                 })
+        
+#         # Handle pagination
+#         total_items = data["list"]["pagination"]["totalItems"]
+#         if skip_count + max_items < total_items:
+#             traverse_folder(node_id, skip_count + max_items, max_items)
     
-#     response["additionalAttributes"] = additional_attrs
-#     return response
+#     traverse_folder(folder_id)
+#     return files
 
 
 def format_metadata_response(doc):
@@ -256,7 +322,7 @@ def format_metadata_response(doc):
 
 #         elif mime_type in ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", 
 #                           "application/msword"]:
-#             text = docx2txt.process(file_path)
+            # text = docx2txt.process(file_path)
 #             return summarize_text(text)
         
 #         return None
@@ -306,5 +372,6 @@ __all__=[
     "delete_node",
     "get_file_metadata_from_db",
     "format_metadata_response",
-    "extract_file_summary"
+    "extract_file_summary",
+    "fetch_alfresco_tree"
 ]

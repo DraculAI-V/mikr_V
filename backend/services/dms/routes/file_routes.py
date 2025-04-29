@@ -5,15 +5,15 @@ from pydantic import BaseModel
 import requests
 import webbrowser
 from core.dependencies import MONGO_CLIENT, ALFRESCO_URL, fetch_file_from_alfresco, delete_node, admin_headers, logger, LOGGING_URL
-from verify_main import verify_token
+# from verify_main import verify_token
 
 
 router=APIRouter()
 
 
 @router.get("/api/dms/get-file/{node_id}")
-# def get_file(node_id: str):
-def get_file(node_id: str,user = Depends(verify_token)):
+def get_file(node_id: str):
+# def get_file(node_id: str,user = Depends(verify_token)):
 
     try:
         file_path, content_type = fetch_file_from_alfresco(node_id)
@@ -34,8 +34,8 @@ def get_file(node_id: str,user = Depends(verify_token)):
 
 
 @router.get("/api/dms/get-file-by-name/{file_name}")
-# async def get_file_by_name(file_name: str):
-async def get_file_by_name(file_name: str, user = Depends(verify_token)):
+async def get_file_by_name(file_name: str):
+# async def get_file_by_name(file_name: str, user = Depends(verify_token)):
 
     try:
         db = MONGO_CLIENT["alfresco_files"]
@@ -88,8 +88,8 @@ async def get_file_by_name(file_name: str, user = Depends(verify_token)):
 
 
 @router.delete("/api/dms/delete/{node_id}")
-# def delete_file_or_folder(node_id: str):
-def delete_file_or_folder(node_id: str, user = Depends(verify_token)):
+def delete_file_or_folder(node_id: str):
+# def delete_file_or_folder(node_id: str, user = Depends(verify_token)):
     try:
         status_code, response_text = delete_node(node_id)
         
@@ -186,8 +186,8 @@ def delete_file_or_folder(node_id: str, user = Depends(verify_token)):
     
 
 @router.delete("/api/dms/delete-by-name/{file_name}")
-# def delete_file_by_name(file_name: str):
-def delete_file_by_name(file_name: str, user = Depends(verify_token)):
+def delete_file_by_name(file_name: str):
+# def delete_file_by_name(file_name: str, user = Depends(verify_token)):
     try:
         db = MONGO_CLIENT["alfresco_files"]
         collection = db["files"]

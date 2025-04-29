@@ -2,13 +2,13 @@ import requests
 from fastapi import APIRouter, HTTPException, Query, Path as APIPath, Depends
 from pathlib import Path
 from core.dependencies import ALFRESCO_URL, admin_headers, headers, logger, get_file_metadata_from_db
-from verify_main import verify_token
+# from verify_main import verify_token
 
 router=APIRouter()
 
 @router.get("/api/dms/list-folder/")
-# def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
-def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
+def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
+# def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
     list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
 
     try:
@@ -58,9 +58,10 @@ def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffa
         logger.error(f"Error retrieving folder {folder_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to fetch folder contents")
 
+
 @router.get("/api/dms/recursive-list-folder/")
-# def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29"):
-def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", user = Depends(verify_token)):
+def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29"):
+# def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", user = Depends(verify_token)):
 # def recursive_list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
     try:
         def fetch_contents_recursively(folder_id):
@@ -118,9 +119,44 @@ def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e
         raise HTTPException(status_code=500, detail="Failed to fetch folder contents")
 
 
+@router.get("/api/dms/recursive-folders-list/")
+def recursive_list_folders(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29"):
+# def recursive_list_folders(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", user = Depends(verify_token)):
+    try:
+        def fetch_folders_recursively(folder_id):
+            list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
+            response = requests.get(list_url, headers=admin_headers)
+            response.raise_for_status()
+            data = response.json()
+
+            folders = []
+
+            for entry in data["list"]["entries"]:
+                item = entry["entry"]
+                if item["isFolder"]:
+                    subfolders = fetch_folders_recursively(item["id"])
+                    folders.append({
+                        "name": item["name"],
+                        "nodeId": item["id"],
+                        "subfolders": subfolders
+                    })
+
+            return folders
+
+        folder_structure = fetch_folders_recursively(folder_id)
+        return {
+            "folder_id": folder_id,
+            "folder_structure": folder_structure
+        }
+
+    except requests.exceptions.RequestException as e:
+        logger.error(f"Error retrieving folder {folder_id}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to fetch folder structure")
+
+
 @router.get("/api/dms/last-uploaded-file/")
-# def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
-def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
+def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
+# def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
     try:
         folder_contents = list_folder_contents(folder_id)
         
@@ -158,15 +194,15 @@ def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6ff
     
 
 @router.get("/api/dms/last-n-uploaded-files/")
-# def get_last_n_uploaded_files(
-#     folder_id: str= Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-#     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
-# ):
 def get_last_n_uploaded_files(
     folder_id: str= Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
-    user = Depends(verify_token)
+    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
 ):
+# def get_last_n_uploaded_files(
+#     folder_id: str= Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
+#     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
+#     user = Depends(verify_token)
+# ):
     try:
         folder_contents = list_folder_contents(folder_id)
         
@@ -214,15 +250,15 @@ def get_last_n_uploaded_files(
     
 
 @router.get("/api/dms/recursive-last-n-uploaded-files/")
-# def get_recursive_last_n_uploaded_files(
-#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-#     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
-# ):
 def get_recursive_last_n_uploaded_files(
     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
-    user = Depends(verify_token)
+    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
 ):
+# def get_recursive_last_n_uploaded_files(
+#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
+#     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
+#     user = Depends(verify_token)
+# ):
     try:
         def fetch_files_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
@@ -280,15 +316,15 @@ def get_recursive_last_n_uploaded_files(
     
 
 @router.get("/api/dms/files-by-type/")
-# def get_files_by_type(
-#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
-# ):
 def get_files_by_type(
     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
-    user = Depends(verify_token)
+    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
 ):
+# def get_files_by_type(
+#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
+#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
+#     user = Depends(verify_token)
+# ):
     try:
         folder_contents = list_folder_contents(folder_id)
 
@@ -336,15 +372,15 @@ def get_files_by_type(
 
 
 @router.get("/api/dms/recursive-files-by-type/")
-# def get_recursive_files_by_type(
-#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
-# ):
 def get_recursive_files_by_type(
     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
-    user = Depends(verify_token)
+    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
 ):
+# def get_recursive_files_by_type(
+#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
+#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
+#     user = Depends(verify_token)
+# ):
     try:
         def fetch_files_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
@@ -404,8 +440,8 @@ def get_recursive_files_by_type(
     
 
 @router.get("/api/dms/files-by-creator/{creator}")
-# def get_files_by_creator(creator: str):
-def get_files_by_creator(creator: str, user = Depends(verify_token)):
+def get_files_by_creator(creator: str):
+# def get_files_by_creator(creator: str, user = Depends(verify_token)):
     search_url = f"{ALFRESCO_URL}/api/-default-/public/search/versions/1/search"
     payload = {
         "query": {

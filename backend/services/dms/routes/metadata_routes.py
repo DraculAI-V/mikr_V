@@ -2,13 +2,13 @@ from fastapi import APIRouter, HTTPException, Path, Body, Depends
 import requests
 from pydantic import BaseModel
 from core.dependencies import ALFRESCO_URL, admin_headers, logger, MONGO_CLIENT, format_metadata_response
-from verify_main import verify_token
+# from verify_main import verify_token
 
 router = APIRouter()
 
 @router.get("/api/dms/all-file-alfresco-metadata/{node_id}", summary="Get metadata for a file by its node ID")
-# def get_file_metadata(node_id: str = Path(..., description="The node ID of the file")):
-def get_file_metadata(node_id: str = Path(..., description="The node ID of the file"), user = Depends(verify_token)):
+def get_file_metadata(node_id: str = Path(..., description="The node ID of the file")):
+# def get_file_metadata(node_id: str = Path(..., description="The node ID of the file"), user = Depends(verify_token)):
     try:
         metadata_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{node_id}"
         response = requests.get(metadata_url, headers=admin_headers)
@@ -69,8 +69,8 @@ def get_file_metadata(node_id: str = Path(..., description="The node ID of the f
     
 
 @router.get("/api/dms/file-metadata/{file_name}")
-# def get_file_metadata_by_name(file_name: str):
-def get_file_metadata_by_name(file_name: str, user = Depends(verify_token)):
+def get_file_metadata_by_name(file_name: str):
+# def get_file_metadata_by_name(file_name: str, user = Depends(verify_token)):
     try:
         db = MONGO_CLIENT["alfresco_files"]
         file_record = db.files.find_one({"file_name": file_name})
@@ -90,15 +90,15 @@ class DeleteFieldRequest(BaseModel):
     hard_delete: bool = False  # True = remove completely, False = set to null
 
 @router.delete("/api/dms/delete-metadata-field/{file_name}")
-# async def delete_metadata_field(
-#     file_name: str = Path(..., description="Name of the file to update"),
-#     delete_request: DeleteFieldRequest =Body(...)
-# ):
 async def delete_metadata_field(
     file_name: str = Path(..., description="Name of the file to update"),
-    delete_request: DeleteFieldRequest =Body(...),
-    user = Depends(verify_token)
+    delete_request: DeleteFieldRequest =Body(...)
 ):
+# async def delete_metadata_field(
+#     file_name: str = Path(..., description="Name of the file to update"),
+#     delete_request: DeleteFieldRequest =Body(...),
+#     user = Depends(verify_token)
+# ):
     """
     Delete a specific field from a file's metadata.
     
