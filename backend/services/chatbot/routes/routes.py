@@ -1,11 +1,19 @@
-from fastapi import APIRouter, HTTPException, status,Depends
-from fastapi.responses import StreamingResponse
+import json
+from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi.responses import StreamingResponse, FileResponse
 import torch
 import logging
-from core.chatbot import ChatBot  # Import chatbot logic
-from core.schema.schemas import Item  # Import the schema
-from verify_main import verify_token
 
+from pathlib import Path
+from core.chatbot import ChatBot  # Import chatbot logic
+from core.schema.schemas import Item ,FileRequest ,KeywordRequest# Import the schema
+from typing import Optional
+from config.config import chatbotSettings
+#from verify_main import verify_token
+from multiprocessing import Process, Manager, set_start_method
+from core.google_spider import GoogleSearchSpider
+from scrapy.crawler import CrawlerProcess
+from scrapy.utils.project import get_project_settings
 import asyncio 
 # Create an API router for chatbot endpoints
 api_appChat = APIRouter()
@@ -22,9 +30,16 @@ def remove_prefix_if_present(module: str) -> str:
         str: Module identifier with leading slash removed
     """
     return module.lstrip("/")
+def run_scrapy_spider(keyword: str, shared_list):
+    try:
+        process = CrawlerProcess(get_project_settings())
+        process.crawl(GoogleSearchSpider, keyword=keyword, results_list=shared_list)
+        process.start()
+    except Exception as e:
+        print(f"Error in Scrapy process: {e}")
 
 @api_appChat.post("/chatbot/query")
-async def chatbot_query(item: Item, user = Depends(verify_token)):
+async def chatbot_query(item: Item):
     """
     Rest Service endpoint for querying the LLM with a module-specific question.
     
@@ -86,4 +101,60 @@ async def chatbot_query(item: Item, user = Depends(verify_token)):
     # Return the streaming response
     return StreamingResponse(generate_answer(query_qn), media_type="application/json")
 
+@api_appChat.post("/chatbot/file")
+async def get_file_by_name(request: FileRequest):
+    """
+    Endpoint to search for and return a file by name recursively.
+    Supports .pdf, .xlsx, and .docx file types.
+    
+    Args:
+        request (FileRequest): JSON payload with filename
+        
+    Returns:
+        FileResponse: The found file
+        
+    Raises:
+        HTTPException: 404 if file not found
+    """
+    SEARCH_BASE_PATH = Path(chatbotSettings.PDFS_FOLDER)
+    filename = request.filename
 
+    # Validate file extension
+    if not filename.lower().endswith(('.pdf', '.xlsx', '.docx')):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only .pdf, .xlsx, and .docx files are supported"
+        )
+    
+    # Search recursively for the file
+    for file_path in SEARCH_BASE_PATH.rglob(filename):
+        if file_path.is_file():
+            return FileResponse(file_path)
+    
+    # If file not found
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"File '{filename}' not found in search path"
+    )
+
+@api_appChat.post("/chatbot/scrape")
+async def scrape_keyword(request: KeywordRequest):
+    keyword = request.keyword
+    #user_query = request.query
+
+    with Manager() as manager:
+        results = manager.list()
+        p = Process(target=run_scrapy_spider, args=(keyword, results))
+        p.start()
+        p.join()
+
+        # Prepare the prompt from scraped data and user query
+        parsed_results = list(results)
+
+        if not parsed_results:
+            prompt = "There was an error retrieving data from the internet. Please try again."
+            source = "None"
+        else:
+            prompt, source = chatbot.build_prompt_and_source(parsed_results, keyword)
+
+        return StreamingResponse(chatbot.scrape_llm_response(prompt, source), media_type="application/json")

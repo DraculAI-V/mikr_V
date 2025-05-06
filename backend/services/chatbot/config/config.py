@@ -2,6 +2,7 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 
+
 # Get the absolute path to the project's root directory
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
 
@@ -34,7 +35,7 @@ class ChatbotSettings(BaseSettings):
     BASE_URL: str = Field(alias='BASE_URL')
     MODEL_REPO: str = Field(alias='MODEL_REPO')  # Repository or path for the model
     TEMPERATURE: float = Field(alias='TEMPERATURE')  # Controls randomness (higher = more random)
-    TOP_P: int = Field(alias='TOP_P')  # Nucleus sampling parameter (1-100)
+    TOP_P: float = Field(alias='TOP_P')  # Nucleus sampling parameter (1-100)
     RP_PENALTY: float = Field(alias='RP_PENALTY')  # Penalty for repetitive text
     MAX_LEN: int = Field(alias='MAX_LEN')  # Maximum token length for responses
     
