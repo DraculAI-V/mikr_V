@@ -38,8 +38,8 @@ services:
       - "8900" 
     networks:
       app_network:
-        # ipv4_address: 172.18.0.10
-        ipv4_address: 172.19.0.10
+        ipv4_address: 172.18.0.10
+        # ipv4_address: 172.19.0.10
 
   # envoy:
   #   image: envoyproxy/envoy:v1.29.0
@@ -78,8 +78,8 @@ services:
         - ./database/ssl:/etc/ssl/mongo
     networks:
       app_network:
-        # ipv4_address: 172.18.0.16
-        ipv4_address: 172.19.0.16
+        ipv4_address: 172.18.0.16
+        # ipv4_address: 172.19.0.16
     
 
   auth_service:
@@ -100,8 +100,8 @@ services:
       - ../logs/auth_logs:/app/logs/auth_logs
     networks:
       app_network:
-        # ipv4_address: 172.18.0.11
-        ipv4_address: 172.19.0.11
+        ipv4_address: 172.18.0.11
+        # ipv4_address: 172.19.0.11
 
   # chatbot_service:
   #   image: chatbot_service:mikr_v0.0.0
@@ -161,10 +161,10 @@ services:
     volumes:
       - ~/Downloads:/root/Downloads
     networks:
-      alfresco_net: {}
+      # alfresco_net: {}
       app_network:
-        # ipv4_address: 172.18.0.13
-        ipv4_address: 172.19.0.13
+        ipv4_address: 172.18.0.13
+        # ipv4_address: 172.19.0.13
 
   logging_service:
     image: logging_service:mikr_v0.0.0
@@ -181,8 +181,8 @@ services:
       - ../backend/logs:/app/logs
     networks:
       app_network:
-        # ipv4_address: 172.18.0.14
-        ipv4_address: 172.19.0.14
+        ipv4_address: 172.18.0.14
+        # ipv4_address: 172.19.0.14
 
   # search:
   #   build:
@@ -196,13 +196,13 @@ services:
   #     - app_network
 
 networks:
-  alfresco_net:
-    external: true
-    name: alfresco_default
+  # alfresco_net:
+  #   external: true
+  #   name: alfresco_default
   app_network:
     name: app_network
     ipam:
       driver: default
       config:
-        # - subnet: 172.18.0.0/16
-        - subnet: 172.19.0.0/16
+        - subnet: 172.18.0.0/16
+        # - subnet: 172.19.0.0/16
