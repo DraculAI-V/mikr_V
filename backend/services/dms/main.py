@@ -1,5 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
+from beanie import init_beanie
+from config import database
+from core.model.models import MongoMetadata, FolderMetadata
 import os
 import sys
 import logging
@@ -11,7 +15,34 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(
 
 from core.dependencies import logger
 
-app = FastAPI(title="Document Management Service")
+@asynccontextmanager
+async def lifespan(app : FastAPI):
+    try:
+        # print("inside")
+        await init_beanie(
+        database=database,
+        document_models=[
+                MongoMetadata,
+                FolderMetadata
+            ]
+        )
+        print("MongoDB Initialized successfully")
+        logging.info("MongoDB Initialized successfully")
+        
+    except Exception as e:
+        # logging.critical("MongoDB Initialization failed:\n",Exception)
+        logging.critical("MongoDB Initialization failed: %s", str(e))
+
+    
+    # await database_initialize()
+    # print(database)
+    logging.info("Server Started")
+
+    yield
+    
+    logging.info("Server ShutDown")
+
+app = FastAPI(title="Document Management Service",lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

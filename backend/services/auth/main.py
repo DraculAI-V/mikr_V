@@ -30,8 +30,7 @@ async def lifespan(app : FastAPI):
                 User,
                 Role, 
                 AccessToken,
-                RefreshToken,
-                Role
+                RefreshToken
             ]
         )
         logging.info("MongoDB Initialized successfully")

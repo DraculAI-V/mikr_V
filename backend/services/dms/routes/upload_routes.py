@@ -13,7 +13,6 @@ from verify_main import verify_token
 router = APIRouter()
 
 @router.post("/api/dms/upload-file/", summary="Upload a file to Alfresco and save metadata", response_model=MongoMetadata)
-# async def upload_file(file: UploadFile = File(...), parent_name : str = Query(...,description="The name of the parent folder")):
 async def upload_file(file: UploadFile = File(...),parent_name : str = Query(...,description="The name of the parent folder"), user_token = Depends(verify_token)):
 
     access_token = user_token["access_token"]
@@ -23,7 +22,8 @@ async def upload_file(file: UploadFile = File(...),parent_name : str = Query(...
     }
 
     db = MONGO_CLIENT["alfresco_files"]
-    collection = db["files"]
+    # collection = db["files"]
+    collection=MongoMetadata
     folders_collection =db["folders"]
 
     if parent_name=="root":
@@ -80,13 +80,19 @@ async def upload_file(file: UploadFile = File(...),parent_name : str = Query(...
         response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
         print(response.status_code)
         
-        result = collection.insert_one(metadata)
-        inserted_id = result.inserted_id
+        # result = collection.insert_one(metadata)
+        # result =await collection.insert(metadata)
+        # inserted_id = result.inserted_id
 
-        inserted_document = collection.find_one({"_id": inserted_id})
-        inserted_document["_id"] = str(inserted_document["_id"])
+        # inserted_document = collection.find_one({"_id": inserted_id})
+        # inserted_document["_id"] = str(inserted_document["_id"])
 
-        return MongoMetadata(**inserted_document)
+        # return MongoMetadata(**inserted_document)
+
+        metadata_doc = MongoMetadata(**metadata)
+        await metadata_doc.insert()
+        return metadata_doc
+
 
     except Exception as e:
         logger.error(f"Upload error: {str(e)}")

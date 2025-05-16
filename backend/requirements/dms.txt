@@ -1,5 +1,6 @@
 annotated-types
 anyio
+beanie
 certifi
 charset-normalizer
 click
@@ -12,8 +13,10 @@ httpx
 idna
 iso8601
 # libmagic
+motor
 pydantic
 pydantic_core
+pydantic_settings
 PyPDF2
 python-docx
 python-magic
