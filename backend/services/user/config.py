@@ -5,7 +5,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
-ENV_PATH = BASE_DIR / "deployment/envs/admin.env"
+ENV_PATH = BASE_DIR / "deployment/envs/user.env"
 # print(ENV_PATH)
 
 class MongoSettings(BaseSettings):

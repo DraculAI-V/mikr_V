@@ -184,7 +184,7 @@ def get_auth_router(
                 log_data = {
                     "action": "login"
                 }
-                await client.get(LOGGING_URL, params=log_data, headers=header) 
+                await client.post(LOGGING_URL, params=log_data, headers=header) 
         except Exception as log_error:
             logging.error(f"Error logging user action: {log_error}")
 

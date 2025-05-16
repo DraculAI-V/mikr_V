@@ -1,3 +1,4 @@
+from datetime import datetime
 import logging
 from beanie import BeanieObjectId
 from fastapi.responses import JSONResponse
@@ -56,9 +57,11 @@ def make_hash(term:str):
     return hash.hexdigest()
 
 async def ishash_present(hash:str,userid):
+    today_date = datetime.now().date()
     chat = await ChatResponse.find(
         ChatResponse.q_hash == hash,
-        ChatResponse.user_id == BeanieObjectId(userid)
+        ChatResponse.user_id == BeanieObjectId(userid),
+        ChatResponse.date == today_date
     ).to_list()
 
     if chat:
