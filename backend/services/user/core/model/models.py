@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, List, Optional
 from datetime import date
 from beanie import Document, BeanieObjectId
 from pydantic import BaseModel
@@ -17,6 +17,10 @@ class Profiles(Document):
 #     class Settings:
 #         exclude = [["id", "revision_id"]]
 
+class SourceEntry(BaseModel):
+    content: str
+    page: int
+
 class ChatResponse(Document):
     profile_id : BeanieObjectId
     module_id : BeanieObjectId
@@ -24,5 +28,6 @@ class ChatResponse(Document):
     question : str
     q_hash:str
     answer : str
-    # reference : List[Reference]
+    image: Optional[str] = None
+    source: Optional[Dict[str, List[SourceEntry]]] = None
     date : List[date]

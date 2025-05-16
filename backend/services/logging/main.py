@@ -16,13 +16,12 @@ log_filename = os.path.join(LOG_DIR, "server.log")
 logger = logging.getLogger("MainLogger")
 logger.setLevel(logging.INFO)
 
-# Prevent adding multiple handlers (especially in reload mode)
-if not logger.hasHandlers():
-    handler = RotatingFileHandler(log_filename, maxBytes=5 * 1024 * 1024, backupCount=3)
-    handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
-    logger.addHandler(handler)
+# Create a Rotating File Handler
+handler = RotatingFileHandler(log_filename, maxBytes=5 * 1024 * 1024, backupCount=3)
+handler.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
+logger.addHandler(handler)
 
-# Ensure routes folder is accessible (if needed)
+# Ensure routes folder is accessible
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 # Import and include routers
