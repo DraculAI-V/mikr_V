@@ -1,4 +1,4 @@
-from typing import List,Optional
+from typing import Dict, List,Optional
 from pydantic import BaseModel
 
 # class ReferenceRequest(BaseModel):
@@ -10,6 +10,12 @@ class UserRequest(BaseModel):
     module : str
     question : str
 
+class SourceEntry(BaseModel):
+    content: str
+    page: int
+
 class UserQuestionRequest(UserRequest):
     answer : Optional[str] = None
+    image : Optional[str] = None
+    source: Optional[Dict[str, List[SourceEntry]]] = None
     # reference : Optional[List[ReferenceRequest]] = None

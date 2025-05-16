@@ -47,10 +47,12 @@ def cleanup_old_logs():
 # Run cleanup at startup
 cleanup_old_logs()
 
-@router.get("/api/logging/auth_logs")
+@router.post("/api/logging/auth_logs")
 def user_action( action:str, user = Depends(verify_token)):
     user_details=user["user"]
     user_email=user_details.get("email")
     current_time = datetime.now()
     log_message = f"{action} | User_email: {user_email}, Time: {current_time.strftime('%Y-%m-%d %H:%M:%S')}"
+    print("logged message", log_message)
     logger.info(log_message)
+    print("logged successfully")

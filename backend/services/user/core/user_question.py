@@ -38,47 +38,52 @@ async def user_question(data: UserQuestionRequest,userid:str):
                 question=data.question,
                 q_hash=qhash,
                 answer=data.answer,
+                image=data.image,
+                source=data.source,
                 date=[datetime.now().date()],
-                feedback_text=None,
-                feedback_thumb=None
             )
             await ChatResponse.insert(chat)
+            print("image data", data.image)
+            print("source data", data.source)
             response = {
                 "message": "Question Saved Successfully"
             }
         else:
-            existing_chat = await ChatResponse.find_one(
-                {
-                    "profile_id": BeanieObjectId(profile_id),
-                    "module_id": BeanieObjectId(module_id),
-                    "user_id": BeanieObjectId(userid),
-                    "q_hash": qhash
-                }
-            )
+            response = {
+                "message": "Same question already saved for today"
+            }
+        # else:
+        #     existing_chat = await ChatResponse.find_one(
+        #         {
+        #             "profile_id": BeanieObjectId(profile_id),
+        #             "module_id": BeanieObjectId(module_id),
+        #             "user_id": BeanieObjectId(userid),
+        #             "q_hash": qhash
+        #         }
+        #     )
 
-            if existing_chat:
-                # Check if today's date is already in the date list
-                today_date = datetime.now().date()
-                if today_date not in existing_chat.date:
-                    # Update ChatResponse to include today's date
-                    existing_chat.date.append(today_date)
-                    await existing_chat.save()
-                    response = {
-                        "message": "ChatResponse updated with today's date"
-                    }
-                else:
-                    response = {
-                        "message": "Today's date already present in ChatResponse"
-                    }
-            else:
-                response = {
-                    "message": "Question Already Present"
-                }
+        #     if existing_chat:
+        #         # Check if today's date is already in the date list
+        #         today_date = datetime.now().date()
+        #         if today_date not in existing_chat.date:
+        #             # Update ChatResponse to include today's date
+        #             existing_chat.date.append(today_date)
+        #             await existing_chat.save()
+        #             response = {
+        #                 "message": "ChatResponse updated with today's date"
+        #             }
+        #         else:
+        #             response = {
+        #                 "message": "Today's date already present in ChatResponse"
+        #             }
+        #     else:
+        #         response = {
+        #             "message": "Question Already Present"
+        #         }
         return response
     except Exception as e:
         return HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail="Internal Server Error")
     
-
 
 
 async def module_questionByDate(profile: str, module: str, user_id: str) -> Dict[str, List[str]]:
@@ -95,7 +100,7 @@ async def module_questionByDate(profile: str, module: str, user_id: str) -> Dict
             ChatResponse.module_id == BeanieObjectId(module_id),
             ChatResponse.user_id == BeanieObjectId(user_id),
             In(ChatResponse.date, [today, yesterday] + last_7_days)
-        ).to_list()  # ← Don't project anything, fetch full docs
+        ).to_list()  
 
         output = {
             "today": [],
