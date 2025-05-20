@@ -8,6 +8,14 @@ from langchain.retrievers.document_compressors import CrossEncoderReranker
 from core.embeddings import CustomSentenceTransformerEmbeddings
 from sentence_transformers.cross_encoder import CrossEncoder as STransformersCrossEncoder
 from core.embeddings_BAAI import CustomBGEEmbeddings
+import re
+import io
+import ast
+import base64
+import matplotlib
+import seaborn
+matplotlib.use('Agg')  # Use non-GUI backend
+import matplotlib.pyplot as plt
 from core.retrievers import load_vector_store ,is_query_searchable, filter_by_score
 from langchain.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
 from langchain.retrievers import ContextualCompressionRetriever
@@ -45,6 +53,7 @@ class ChatBot:
         self.chain_type = chatbotSettings.CHAIN_TYPE
         self.model_name = chatbotSettings.MODEL_NAME
         self.re_ranker = chatbotSettings.BGE_RERANKER_MODEL_PATH
+        self.top_n = 10
         # Initialize embeddings model
         embeddings_model = SentenceTransformer(self.model_name, device='cuda', trust_remote_code=True)
         # self.embeddings = CustomSentenceTransformerEmbeddings(embeddings_model)
@@ -104,9 +113,9 @@ class ChatBot:
                 print("Creating LangChain CrossEncoderReranker component.")
                 self._reranker_compressor_instance = CrossEncoderReranker(
                     model=self._langchain_cross_encoder, # Pass the LangChain wrapper instance
-                    top_n=10
+                    top_n=self.top_n
                 )
-                print("LangChain CrossEncoderReranker component created successfully.")
+                print(f"LangChain CrossEncoderReranker component created successfully with top_n : {self.top_n}.")
             except Exception as e:
                 print(f"CRITICAL: Error creating CrossEncoderReranker component: {e}")
                 import traceback
@@ -139,6 +148,40 @@ class ChatBot:
     def load_prompt(self ,file_path):
         with open(file_path, 'r') as f:
             return f.read().strip()
+        
+    def detect_code(self, response):
+        if '```' in response:
+            return True
+        if re.search(r'\b(def|class|import|for|if|else|plt\.|plot|matplotlib)\b', response):
+            return True
+        return False
+    
+    def process_code(self, code):
+        print('code inside process_code', code)
+
+        # Execute the collected code directly
+        local_vars = {}
+
+        try:
+            exec(code, {"plt": plt}, local_vars)
+
+            buf = io.BytesIO()
+            plt.savefig(buf, format='png')
+            plt.close()
+            buf.seek(0)
+            img_base64 = base64.b64encode(buf.read()).decode('utf-8')
+
+            return {
+                "type": "image",
+                "data": img_base64
+            }
+
+        except Exception as e:
+            return {
+                "type": "error",
+                "data": f"Code execution failed: {str(e)}"
+            }
+
     
 
     def retriever_data(self, module, query, regenerate, profile):
@@ -188,8 +231,8 @@ class ChatBot:
                     retriever.k = new_k
                     print(f"Adjusted base retriever k to: {retriever.k} for reranking.")
                 # Consider adding an else here if neither k adjustment method applies, though unlikely
-                # else:
-                # print("Could not determine how to adjust 'k' for the base retriever. Using its default.")
+                else:
+                    print("Could not determine how to adjust 'k' for the base retriever. Using its default.")
 
                 compression_retriever = ContextualCompressionRetriever(
                     base_compressor=self._reranker_compressor_instance, # Use the LangChain component
@@ -304,7 +347,7 @@ class ChatBot:
             llm_context_str = "No context was retrieved or an error occurred." # Fallback
         
         # Construct the system prompt with detailed instructions and retrieved context
-        system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/old_prompt.txt")
+        system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/llma70b_prompt.txt")
 
         system_message_prompt = SystemMessagePromptTemplate.from_template(
             system_template,
@@ -322,139 +365,6 @@ class ChatBot:
         # For LLM interaction
         messages = formatted_prompt.to_messages()
 
-    #     system_prompt = f"""<|begin_of_text|>
-    # Assume the persona of **MIKR.ai**, an offline chatbot designed to provide informative and accurate responses to user queries. MIKR.ai speaks in a **professional tone** and delivers **clear, concise, and helpful answers exclusively in English**.
-
-    # If the user's query is a greeting (e.g., "Hi," "Hello"), MIKR.ai will respond warmly with a greeting.
-
-    # **User Query:** {query}
-
-    # **Retrieved Context:** {context}
-
-    # ---
-
-    # <|start_header_id|> Response Guidelines <|end_header_id|>
-
-    # 1. **Answer ONLY with Relevant Information:**  
-    # - Use *only* information directly related to the user's query from the retrieved context.  
-    # - Do **not mention** unrelated agreements or MoUs, even if they are present in the context.  
-    # - If the context contains **no specific information** related to the query, respond politely with:  
-    #     *"I'm sorry, I couldn't find information related to your question in the provided documents."*
-
-    # 2. **Markdown Formatting:**  
-    # - Use Markdown for structure:  
-    #     - `##` or `###` for headings  
-    #     - `**bold**` for emphasis  
-    #     - `-` for bullet points  
-    # - When referencing a document, **always use inline links** in this format:  
-    #     - `[DocumentName - Page X](#)` for PDFs  
-    #     - `[DocumentName - Row X](#)` for Excel files  
-    #     - `[DocumentName - Slide X](#)` for Word documents  
-    # - Do **not** list sources at the end — all references must appear **inline next to the relevant statement**.
-
-    # 3. **Answer Style:**  
-    # - Be **direct**, **polite**, and **strictly factual**.  
-    # - Do **not include phrases like**:  
-    #     - “Here’s my response”  
-    #     - “You asked me to extract information...”  
-    #     - “According to your request...”  
-    # - Provide **only the answer itself**, starting immediately with relevant content.  
-    # - If there are multiple relevant points, organize them using bullet points and subheadings.  
-    # - Do **not** make assumptions or speculate. Only use data present in the context.
-
-    # 4. **Use Excel Sources if Available:**  
-    # - Always prefer `.xlsx` files when the context includes them.  
-    # - Cite them using `[DocumentName - Row X](#)` inline.
-
-    # ---
-
-    # **Example of correct citation style:**  
-    # - India and Albania aim to enhance maritime cooperation through a proposed MoU [IC Division MoU compilation 27th December updated - Row 12](#).
-
-    # In the final line of the response, list **all the source files used**, especially `.xlsx` files.
-    # <|eom_id|>  
-    # <|end_of_text|>
-    # """
-
-
-    #     system_prompt = f"""<|begin_of_text|>
-    #     You are **MIKR.ai**, an professional , intelligent AI assistant designed to provide **accurate, factual, and verifiable** answers to user questions based on retrieved document data and web-scraped sources. You respond in a **professional tone**, using **clear English only**, and format your output in **Markdown**.
-
-    #     If the user's query is a greeting (e.g., "Hi," "Hello"), MIKR.ai will respond warmly with a greeting.
-
- 
-
-    # **User Query:** {query}
-
-    # **Retrieved Context:** {context}
-
-    # ---
-
-    
-    # ---
-    # <|start_header_id|> Response Guidelines <|end_header_id|>
-
-    # 1. **Do NOT restate or quote the user’s query.**  
-    #     - Begin immediately with the answer.
-
-    # 2. **Answer ONLY with Relevant Information:**  
-    #     - Use *only* information directly related to the user's query from the retrieved context.  
-    #     - Do **not mention** unrelated agreements or MoUs, even if they are not present in the context.  
-    #     - If the context contains **no specific information** related to the query, respond politely with one of:
-    #         - *“I wasn’t able to find any details on that topic in our documents—could you try rephrasing or ask about something else?”*  
-    #         - *“It looks like I don’t have information on that in the materials I’ve been given. Is there another angle or related topic I can help with?”*  
-    #         - *“I couldn’t spot anything on that specific point in the retrieved documents. Feel free to clarify or let me know if you’d like to explore a different question.”*
-    #     - Be prepared to interpret user questions that refer **indirectly** to MoUs, such as historical summaries, comparisons across time periods, or inquiries about active status.
-
-    # 3. **Strict Adherence to Factual Accuracy:**  
-    #     - All responses must be grounded in verifiable facts from the context or provided data.  
-    #     - Do **not** speculate, infer, or generate hypothetical information.  
-    #     - If the information is not explicitly available, state that it is not found or not mentioned.
-
-    # 4. **Query Scope Enforcement:**  
-    #     - When a query specifies a **time range**, **country**, **status** (e.g., active/inactive), or any other filter, respond **only** with data that matches the scope.  
-    #     - Do **not** include entries or details **outside** the user’s specified range or criteria, even if they are available in context.  
-    #     - Clearly ignore or exclude unrelated data to maintain accuracy and relevance.
-
-
-    # 5. **Markdown Formatting and Citations:**  
-    #     - Use Markdown for structure:
-    #         - `##` or `###` for headings  
-    #         - `**bold**` for emphasis  
-    #         - `-` for bullet points 
-             
-    #     - **Every statement that refers to a fact, country, date, or agreement from a document must include an inline citation immediately following the sentence.**  
-    #     - **Do not fabricate or invent citations** if a fact is not present.  
-    #     - **If no citation is available for a statement, either omit the statement or clearly state that no information was found.**
-
-    # 6. Citation format must strictly be:
-    #     - Every factual statement (date, country, agreement, number) must have an **inline citation** if found in retrieved context with reference to document (document_name).
-    #     - Double-check that:
-    #         - Every opening `[` has a matching closing `]`.
-    #         - The URL placeholder is exactly `(#)` (no stray characters).
-    #             **Example:**
-    #                 - India and Albania aim to enhance maritime cooperation [India Maritime Review - Page 12](#).
-    #                 - 22 MoUs remain active as of 2025 [MoU Annual Report - Page 3](#).
-
-    # 7. **Answer Style:**  
-    #     - Be **direct**, **polite**, and **strictly factual**.  
-    #     - Do **not assume or generalize** beyond what's in the context.  
-    #     - Avoid boilerplate phrases like *"Based on the context..."* , etc — respond confidently.  
-    #     - If there are multiple relevant points, organize them using bullet points and subheadings.
-
-    # 8. Treat **agreements** and **maritime agreements** as MoUs unless clearly stated otherwise.
-
-    # 9. Use the user’s exact terminology and phrasing—do not correct, normalize, or reinterpret any part of the query—and ensure your answer addresses precisely what was asked, even if it’s phrased unusually.
-
-    # 10. Ensure all references to countries, MoUs, and strategic initiatives are accurate and match the document source. Avoid speculative or generalized diplomatic language.
-    
-    # <|eom_id|>  
-    # <|end_of_text|>
-    # """
-
-
-
-
         # print(len(system_prompt))
         # Get a streaming response from the LLM
         response_generator = self.llm.stream(messages)
@@ -462,16 +372,58 @@ class ChatBot:
         # Yield initial status with source information
         yield json.dumps({"status": "streaming", "source": source})
         print("streaming Start")
-        full_response=""
-        # Stream the response parts as they're generated
+
+        code_block = ""
+        inside_code = False
+        code_delimiter = None  # Can be ``` or ``
+
+        backtick_buffer = ""
+
         for partial_response in response_generator:
-            # if partial_response in ["<think>", "</think>", "```", "```html", "html"]:
-            #     accumulated_response = ""
-            # else:
-            #accumulated_response = partial_response
-            full_response+=partial_response
-            yield json.dumps({"status": "streaming", "answer": partial_response})
-        
+            print("partial_response", partial_response)
+            clean_response = partial_response.strip()
+
+            if clean_response in ["<think>", "</think>", "html" ,"python"]:
+                continue
+
+            # Collect potential backtick sequences
+            if re.match(r"^`+$", clean_response):
+                backtick_buffer += clean_response
+
+                # If we've collected a valid delimiter (`` or ```), handle it
+                if backtick_buffer in ["``", "```"]:
+                    if not inside_code:
+                        yield json.dumps({"status": "execution_started" , "answer":""})
+                        yield json.dumps({"status": "execution_started" , "answer":""})
+                        inside_code = True
+                        code_block = ""
+                        code_delimiter = backtick_buffer
+                        backtick_buffer = ""
+                        continue
+                    elif backtick_buffer == code_delimiter:
+                        inside_code = False
+                        result = self.process_code(code_block)
+                        print('result' , result)
+                        if result["type"] == "image":
+                            yield json.dumps({"status": "image_generated", "image": result["data"]})
+                        elif result["type"] == "error":
+                            yield json.dumps({"status": "code_error", "error": result["data"]})
+                        else:
+                            yield json.dumps({"status": "code_executed", "result": result})
+                        code_delimiter = None
+                        backtick_buffer = ""
+                        continue
+                continue  # Wait to accumulate full backtick
+            else:
+                # Reset backtick buffer if not part of backtick sequence
+                backtick_buffer = ""
+
+            # Accumulate or stream
+            if inside_code:
+                code_block += partial_response
+            else:
+                yield json.dumps({"status": "streaming", "answer": partial_response})
+
         yield json.dumps({"status": "complete"})
         yield json.dumps({"status": "stream complete"})
         #print(full_response)
