@@ -9,11 +9,13 @@ import random
 from pathlib import Path
 import magic
 import mimetypes
-from typing import Optional, List, Dict, Any
+from beanie import Document
+from typing import Optional, List, Dict, Any, Set
 from logging.handlers import RotatingFileHandler
 from datetime import datetime
 from pymongo import MongoClient
 from cmislib.model import CmisClient
+from core.model.models import MongoMetadata
 # from transformers import pipeline
 
 ALFRESCO_URL = "http://alfresco:8080/alfresco"
@@ -29,6 +31,7 @@ ADMIN_AUTH = (ADMIN_USERNAME, ADMIN_PASSWORD)
 CMIS_URL = f"{ALFRESCO_URL}/api/-default-/public/cmis/versions/1.1/atom"
 MONGO_CLIENT = MongoClient("mongodb://127.0.0.1:27017/?directConnection=true&serverSelectionTimeoutMS=2000&appName=mongosh+2.4.0")
 LOGGING_URL="http://logging:8800/api/logging/dms_logs"
+METADATA_LOGGING_URL="http://logging:8800/api/logging/meta_data"
 
 headers = {
     "Authorization": "Basic " + base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode(),
@@ -40,7 +43,7 @@ admin_headers = {
     "Content-Type": "application/json"
 }
 
-STANDARD_FIELDS = {
+STANDARD_FIELDS: Set[str] = {
     "_id", "node_id", "file_name", "file_type", "file_size",
     "category", "author", "status", "file_summary",
     "uploaded_at", "alfresco_path", "last_updated"
@@ -144,26 +147,29 @@ def delete_node(node_id):
     logging.info(f"Delete response: {response.status_code}")
     return response.status_code, response.text
 
-def get_file_metadata_from_db(node_id: str):
-    db = MONGO_CLIENT["alfresco_files"]
-    collection = db["files"]
-    file_metadata = collection.find_one({"node_id": node_id})
-    
+async def get_file_metadata_from_db(node_id: str):
+    # db = MONGO_CLIENT["alfresco_files"]
+    # collection = db["files"]
+    # file_metadata = collection.find_one({"node_id": node_id})
+    file_metadata = await MongoMetadata.find_one(MongoMetadata.node_id == node_id)
+
     if not file_metadata:
         return {
             "category": "N/A",
             "author": "N/A",
             "status": random.choice(["trained", "untrained"]),
-            "file_summary": "N/A"
+            "file_summary": "N/A",
+            "uploaded_at": datetime.now().strftime("%d/%m/%Y"),
+            "alfresco_path": "N/A"
         }
-    
+
     return {
-        "category": file_metadata.get("category", "N/A"),
-        "author": file_metadata.get("author", "N/A"),
-        "status": file_metadata.get("status", random.choice(["trained", "untrained"])),
-        "file_summary": file_metadata.get("file_summary", "N/A"),
-        "uploaded_at": file_metadata.get("uploaded_at", datetime.now().strftime("%d/%m/%Y")),
-        "alfresco_path": file_metadata.get("alfresco_path", "N/A")
+        "category": getattr(file_metadata, "category", "N/A"),
+        "author": getattr(file_metadata, "author", "N/A"),
+        "status": getattr(file_metadata, "status", random.choice(["trained", "untrained"])),
+        "file_summary": getattr(file_metadata, "file_summary", "N/A"),
+        "uploaded_at": getattr(file_metadata, "uploaded_at", datetime.now().strftime("%d/%m/%Y")),
+        "alfresco_path": getattr(file_metadata, "alfresco_path", "N/A")
     }
 
 
@@ -265,50 +271,165 @@ def fetch_alfresco_tree(folder_id: str) -> List[Dict[str, Any]]:
 #     return files
 
 
-def format_metadata_response(doc):
-    
-    def format_date(date):
-        if isinstance(date, str):
+def format_metadata_response(doc: MongoMetadata) -> Dict[str, Any]:
+    def format_date(date_val):
+        if isinstance(date_val, str):
             try:
-                parsed_date = datetime.fromisoformat(date)
+                parsed_date = datetime.fromisoformat(date_val.replace("Z", "+00:00"))
                 return parsed_date.strftime("%d/%m/%Y")
             except ValueError:
-                return date
-        elif isinstance(date, datetime):
-            return date.strftime("%d/%m/%Y")
-        return date
+                return date_val # Return original if not a valid ISO format
+        elif isinstance(date_val, datetime):
+            return date_val.strftime("%d/%m/%Y")
+        return date_val
+
+    doc_dict = doc.model_dump()
 
     response = {
-        "_id": str(doc["_id"]),
-        "node_id": doc["node_id"],
-        "file_name": doc["file_name"],
-        "file_type": doc["file_type"],
-        "file_size": doc["file_size"],
-        "category": doc.get("category", "N/A"),
-        "author": doc.get("author", "N/A"),
-        "status": doc.get("status", "untrained"),
-        "file_summary": doc.get("file_summary"),
-        "uploaded_at": format_date(doc["uploaded_at"]),
-        "alfresco_path": doc["alfresco_path"],
-        "last_updated": format_date(doc.get("last_updated")),
-        "additionalAttributes": {}
+        "_id": str(doc_dict.get("_id")) if doc_dict.get("_id") else None, # Handle if _id is somehow None
+        "node_id": doc_dict.get("node_id"),
+        "file_name": doc_dict.get("file_name"),
+        "file_type": doc_dict.get("file_type"),
+        "file_size": doc_dict.get("file_size"),
+        "category": doc_dict.get("category") if doc_dict.get("category") is not None else "N/A",
+        "author": doc_dict.get("author") if doc_dict.get("author") is not None else "N/A",
+        "status": doc_dict.get("status") if doc_dict.get("status") is not None else "untrained",
+        "file_summary": doc_dict.get("file_summary"), # Will be None if not present or None
+        "uploaded_at": format_date(doc_dict.get("uploaded_at")),
+        "alfresco_path": doc_dict.get("alfresco_path"),
     }
-    
-    if isinstance(response["last_updated"], dict) and "$date" in response["last_updated"]:
-        response["last_updated"] = format_date(response["last_updated"]["$date"])
-    
-    additional_attrs = {
-        k: v for k, v in doc.items()
-        if k not in STANDARD_FIELDS and not k.startswith("_")
-    }
-    
-    if "additionalAttributes" in additional_attrs:
-        nested_attrs = additional_attrs.pop("additionalAttributes")
-        additional_attrs.update(nested_attrs)
-    
-    response["additionalAttributes"] = additional_attrs
+    if "last_updated" in doc_dict:
+        response["last_updated"] = format_date(doc_dict.get("last_updated"))
+
+    current_additional_attrs = {}
+    for k, v in doc_dict.items():
+        if k not in STANDARD_FIELDS and not k.startswith("_"):
+            current_additional_attrs[k] = v
+
+    if current_additional_attrs:
+        response["additionalAttributes"] = current_additional_attrs
+
     return response
 
+# def format_metadata_response(doc):
+    
+#     def format_date(date):
+#         if isinstance(date, str):
+#             try:
+#                 parsed_date = datetime.fromisoformat(date)
+#                 return parsed_date.strftime("%d/%m/%Y")
+#             except ValueError:
+#                 return date
+#         elif isinstance(date, datetime):
+#             return date.strftime("%d/%m/%Y")
+#         return date
+
+#     response = {
+#         "_id": str(doc["_id"]),
+#         "node_id": doc["node_id"],
+#         "file_name": doc["file_name"],
+#         "file_type": doc["file_type"],
+#         "file_size": doc["file_size"],
+#         "category": doc.get("category", "N/A"),
+#         "author": doc.get("author", "N/A"),
+#         "status": doc.get("status", "untrained"),
+#         "file_summary": doc.get("file_summary"),
+#         "uploaded_at": format_date(doc["uploaded_at"]),
+#         "alfresco_path": doc["alfresco_path"],
+#         "last_updated": format_date(doc.get("last_updated")),
+#         "additionalAttributes": {}
+#     }
+    
+#     if isinstance(response["last_updated"], dict) and "$date" in response["last_updated"]:
+#         response["last_updated"] = format_date(response["last_updated"]["$date"])
+    
+#     additional_attrs = {
+#         k: v for k, v in doc.items()
+#         if k not in STANDARD_FIELDS and not k.startswith("_")
+#     }
+    
+#     if "additionalAttributes" in additional_attrs:
+#         nested_attrs = additional_attrs.pop("additionalAttributes")
+#         additional_attrs.update(nested_attrs)
+    
+#     response["additionalAttributes"] = additional_attrs
+#     return response
+
+
+def format_db_document_direct(raw_doc: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Formats a raw MongoDB document directly for API response.
+    - Stringifies _id.
+    - Formats datetime objects/ISO strings in 'uploaded_at' or 'last_updated' fields.
+    - Includes only fields present in the raw document.
+    - Does NOT add default values like "N/A" or "untrained" for missing fields or nulls.
+    - Omits 'additionalAttributes' from the response if it's not present, null, or empty in the raw document.
+    """
+    if not raw_doc:
+        return {}
+
+    response_payload = {}
+    processed_additional_attributes = None # Temp store for additionalAttributes
+
+    for key, value in raw_doc.items():
+        if key == "_id":
+            response_payload[key] = str(value)
+        elif key == "additionalAttributes":
+            if isinstance(value, dict) and value:
+                processed_additional_attributes = value 
+        elif key in ("uploaded_at", "last_updated") and value is not None:
+            if isinstance(value, str):
+                try: 
+                    parsed_date = datetime.fromisoformat(value.replace("Z", "+00:00"))
+                    response_payload[key] = parsed_date.strftime("%d/%m/%Y")
+                except ValueError: 
+                    response_payload[key] = value
+            elif isinstance(value, datetime): 
+                response_payload[key] = value.strftime("%d/%m/%Y")
+            else:
+                response_payload[key] = value
+        else:
+            response_payload[key] = value
+            
+    if processed_additional_attributes: # This checks if it's not None (i.e., was a non-empty dict)
+        response_payload["additionalAttributes"] = processed_additional_attributes
+            
+    return response_payload
+
+
+# def format_db_document_direct(raw_doc: Dict[str, Any]) -> Dict[str, Any]:
+#     """
+#     Formats a raw MongoDB document directly for API response.
+#     - Stringifies _id.
+#     - Formats datetime objects/ISO strings in 'uploaded_at' or 'last_updated' fields.
+#     - Includes only fields present in the raw document.
+#     - Does NOT add default values like "N/A" or "untrained" for missing fields or nulls.
+#     """
+#     if not raw_doc:
+#         return {}
+
+#     response_payload = {}
+
+#     for key, value in raw_doc.items():
+#         if key == "_id":
+#             response_payload[key] = str(value)
+#         elif key in ("uploaded_at", "last_updated") and value is not None:
+#             if isinstance(value, str):
+#                 try: 
+#                     parsed_date = datetime.fromisoformat(value.replace("Z", "+00:00"))
+#                     response_payload[key] = parsed_date.strftime("%d/%m/%Y")
+#                 except ValueError: 
+#                     response_payload[key] = value # Keep as is if not parsable ISO string
+#             elif isinstance(value, datetime): 
+#                 response_payload[key] = value.strftime("%d/%m/%Y")
+#             else:
+#                 response_payload[key] = value # Keep as is if not str or datetime
+#         else:
+#             # For all other fields, including those that are null in the DB (like file_size: null),
+#             # take the value as is.
+#             response_payload[key] = value
+            
+#     return response_payload
 
 
 # summarizer = pipeline("summarization", model="facebook/bart-large-cnn")
@@ -350,7 +471,7 @@ def extract_file_summary(file_path: str, mime_type: str) -> Optional[str]:
                           "application/msword"]:
             text = docx2txt.process(file_path)
             return text[:500]
-        return None
+        return "N/A"
     except Exception as e:
         logger.error(f"Error extracting file summary: {str(e)}")
         return None
@@ -364,6 +485,8 @@ __all__=[
     "PARENT_FOLDER_NODE_ID",
     "CMIS_URL",
     "MONGO_CLIENT",
+    "LOGGING_URL",
+    "METADATA_LOGGING_URL",
     "STANDARD_FIELDS",
     "headers",
     "admin_headers",
@@ -373,6 +496,7 @@ __all__=[
     "delete_node",
     "get_file_metadata_from_db",
     "format_metadata_response",
+    "format_db_document_direct",
     "extract_file_summary",
     "fetch_alfresco_tree"
 ]

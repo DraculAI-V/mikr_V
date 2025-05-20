@@ -39,6 +39,7 @@ services:
     networks:
       app_network:
         ipv4_address: 172.18.0.10
+        # ipv4_address: 172.19.0.10
 
   # envoy:
   #   image: envoyproxy/envoy:v1.29.0
@@ -63,21 +64,22 @@ services:
   #       ipv4_address: 172.18.0.20
 
 
-  admin_service:
-    image: admin_service:mikr_v0.0.0
-    container_name: admin
+  user_service:
+    image: user_service:mikr_v0.0.0
+    container_name: user
     build:
       context: ../backend
-      dockerfile: ../deployment/docker/Dockerfile.admin
+      dockerfile: ../deployment/docker/Dockerfile.user
     ports:
       - "8200:8200"
     env_file:
-      - envs/admin.env
+      - envs/user.env
     volumes:
         - ./database/ssl:/etc/ssl/mongo
     networks:
       app_network:
         ipv4_address: 172.18.0.16
+        # ipv4_address: 172.19.0.16
     
 
   auth_service:
@@ -94,10 +96,11 @@ services:
       - envs/auth.env
     volumes:
       - ./database/ssl:/etc/ssl/mongo
-      - ../backend/logs/auth_logs:/app/backend/logs/auth_logs
+      # - ../backend/logs/auth_logs:/app/backend/logs/auth_logs
     networks:
       app_network:
         ipv4_address: 172.18.0.11
+        # ipv4_address: 172.19.0.11
 
   # chatbot_service:
   #   image: chatbot_service:mikr_v0.0.0
@@ -154,10 +157,13 @@ services:
       - "8700:8700"
     env_file:
       - envs/dms.env
+    volumes:
+      - ~/Downloads:/root/Downloads
     networks:
-      alfresco_net: {}
+      # alfresco_net: {}
       app_network:
         ipv4_address: 172.18.0.13
+        # ipv4_address: 172.19.0.13
 
   logging_service:
     image: logging_service:mikr_v0.0.0
@@ -170,10 +176,12 @@ services:
     env_file:
       - envs/logging.env
     volumes:
-      - ../backend/logs/auth_logs:/app/backend/logs/auth_logs
+      # - ../backend/logs/auth_logs:/app/backend/logs/auth_logs
+      - ../backend/logs:/app/logs
     networks:
       app_network:
         ipv4_address: 172.18.0.14
+        # ipv4_address: 172.19.0.14
 
   # search:
   #   build:
@@ -187,12 +195,13 @@ services:
   #     - app_network
 
 networks:
-  alfresco_net:
-    external: true
-    name: alfresco_default
+  # alfresco_net:
+  #   external: true
+  #   name: alfresco_default
   app_network:
     name: app_network
     ipam:
       driver: default
       config:
         - subnet: 172.18.0.0/16
+        # - subnet: 172.19.0.0/16

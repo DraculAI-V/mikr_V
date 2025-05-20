@@ -2,13 +2,12 @@ import requests
 from fastapi import APIRouter, HTTPException, Query, Path as APIPath, Depends
 from pathlib import Path
 from core.dependencies import ALFRESCO_URL, admin_headers, headers, logger, get_file_metadata_from_db
-# from verify_main import verify_token
+from verify_main import verify_token
 
 router=APIRouter()
 
 @router.get("/api/dms/list-folder/")
-def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
-# def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
+async def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
     list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
 
     try:
@@ -30,7 +29,7 @@ def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffa
                 file_type = Path(item["name"]).suffix.lower()[1:]
                 file_size = item.get("content", {}).get("sizeInBytes", 0)
                 
-                db_metadata = get_file_metadata_from_db(item["id"])
+                db_metadata = await get_file_metadata_from_db(item["id"])
 
                 files.append({
                     "node_id": item["id"],
@@ -60,11 +59,10 @@ def list_folder_contents(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffa
 
 
 @router.get("/api/dms/recursive-list-folder/")
-def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29"):
-# def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", user = Depends(verify_token)):
+async def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", user = Depends(verify_token)):
 # def recursive_list_folder_contents(folder_id: str = APIPath(..., description="The node ID of the folder")):
     try:
-        def fetch_contents_recursively(folder_id):
+        async def fetch_contents_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
             response = requests.get(list_url, headers=admin_headers)
             response.raise_for_status()
@@ -76,7 +74,7 @@ def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e
             for entry in data["list"]["entries"]:
                 item = entry["entry"]
                 if item["isFolder"]:
-                    subfolder_contents = fetch_contents_recursively(item["id"])
+                    subfolder_contents = await fetch_contents_recursively(item["id"])
                     folders.append({
                         "name": item["name"],
                         "nodeId": item["id"],
@@ -89,7 +87,7 @@ def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e
                     file_size = item.get("content", {}).get("sizeInBytes", 0)
                     
                     # Get additional metadata from MongoDB
-                    db_metadata = get_file_metadata_from_db(item["id"])
+                    db_metadata = await get_file_metadata_from_db(item["id"])
 
                     files.append({
                         "node_id": item["id"],
@@ -108,7 +106,7 @@ def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e
 
             return {"folders": folders, "files": files}
 
-        contents = fetch_contents_recursively(folder_id)
+        contents = await fetch_contents_recursively(folder_id)
         return {
             "folder_id": folder_id,
             "contents": contents
@@ -120,8 +118,7 @@ def recursive_list_folder_contents(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e
 
 
 @router.get("/api/dms/recursive-folders-list/")
-def recursive_list_folders(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29"):
-# def recursive_list_folders(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", user = Depends(verify_token)):
+def recursive_list_folders(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", user = Depends(verify_token)):
     try:
         def fetch_folders_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
@@ -155,10 +152,9 @@ def recursive_list_folders(folder_id="7f90de5b-8401-4d16-b4d3-fc6fffaa8e29"):
 
 
 @router.get("/api/dms/last-uploaded-file/")
-def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder")):
-# def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
+async def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"), user = Depends(verify_token)):
     try:
-        folder_contents = list_folder_contents(folder_id)
+        folder_contents = await list_folder_contents(folder_id)
         
         if not folder_contents.get("files"):
             raise HTTPException(status_code=404, detail="No files found in the folder")
@@ -166,7 +162,7 @@ def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6ff
         files_with_metadata = []
         for file_info in folder_contents["files"]:
             try:
-                db_metadata = get_file_metadata_from_db(file_info["node_id"])
+                db_metadata = await get_file_metadata_from_db(file_info["node_id"])
                 files_with_metadata.append({
                     "node_id": file_info["node_id"],
                     "file_name": file_info["file_name"],
@@ -194,17 +190,13 @@ def get_last_uploaded_file(folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6ff
     
 
 @router.get("/api/dms/last-n-uploaded-files/")
-def get_last_n_uploaded_files(
+async def get_last_n_uploaded_files(
     folder_id: str= Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
+    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
+    user = Depends(verify_token)
 ):
-# def get_last_n_uploaded_files(
-#     folder_id: str= Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-#     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
-#     user = Depends(verify_token)
-# ):
     try:
-        folder_contents = list_folder_contents(folder_id)
+        folder_contents = await list_folder_contents(folder_id)
         
         if "files" not in folder_contents:
             raise HTTPException(status_code=404, detail="No files found in the folder")
@@ -250,17 +242,13 @@ def get_last_n_uploaded_files(
     
 
 @router.get("/api/dms/recursive-last-n-uploaded-files/")
-def get_recursive_last_n_uploaded_files(
+async def get_recursive_last_n_uploaded_files(
     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0)
+    n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
+    user = Depends(verify_token)
 ):
-# def get_recursive_last_n_uploaded_files(
-#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-#     n: int = Query(..., description="Number of last uploaded files to retrieve", gt=0),
-#     user = Depends(verify_token)
-# ):
     try:
-        def fetch_files_recursively(folder_id):
+        async def fetch_files_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
             response = requests.get(list_url, headers=admin_headers)
             response.raise_for_status()
@@ -274,7 +262,7 @@ def get_recursive_last_n_uploaded_files(
                     file_type = Path(item["name"]).suffix.lower()[1:]
                     file_size = item.get("content", {}).get("sizeInBytes", 0)
                     
-                    db_metadata = get_file_metadata_from_db(item["id"])
+                    db_metadata = await get_file_metadata_from_db(item["id"])
 
                     files.append({
                         "node_id": item["id"],
@@ -292,12 +280,12 @@ def get_recursive_last_n_uploaded_files(
                     })
 
                 else:
-                    subfolder_files = fetch_files_recursively(item["id"])
+                    subfolder_files = await fetch_files_recursively(item["id"])
                     files.extend(subfolder_files)
 
             return files
 
-        all_files = fetch_files_recursively(folder_id)
+        all_files = await fetch_files_recursively(folder_id)
 
         if not all_files:
             raise HTTPException(status_code=404, detail="No files found in the folder or its subfolders")
@@ -316,17 +304,13 @@ def get_recursive_last_n_uploaded_files(
     
 
 @router.get("/api/dms/files-by-type/")
-def get_files_by_type(
+async def get_files_by_type(
     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
+    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
+    user = Depends(verify_token)
 ):
-# def get_files_by_type(
-#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder (default:feb2ff9c-fa9f-441f-9457-6a8feae84b85)"),
-#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
-#     user = Depends(verify_token)
-# ):
     try:
-        folder_contents = list_folder_contents(folder_id)
+        folder_contents = await list_folder_contents(folder_id)
 
         if "files" not in folder_contents:
             raise HTTPException(status_code=404, detail="No files found in the folder")
@@ -372,17 +356,13 @@ def get_files_by_type(
 
 
 @router.get("/api/dms/recursive-files-by-type/")
-def get_recursive_files_by_type(
+async def get_recursive_files_by_type(
     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)")
+    file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
+    user = Depends(verify_token)
 ):
-# def get_recursive_files_by_type(
-#     folder_id: str = Query("7f90de5b-8401-4d16-b4d3-fc6fffaa8e29", description="The node ID of the folder"),
-#     file_type: str = Query(..., description="The file type to filter by (e.g., docx, ppt, txt, jpg, etc.)"),
-#     user = Depends(verify_token)
-# ):
     try:
-        def fetch_files_recursively(folder_id):
+        async def fetch_files_recursively(folder_id):
             list_url = f"{ALFRESCO_URL}/api/-default-/public/alfresco/versions/1/nodes/{folder_id}/children"
             response = requests.get(list_url, headers=admin_headers)
             response.raise_for_status()
@@ -399,7 +379,7 @@ def get_recursive_files_by_type(
                         file_size = item.get("content", {}).get("sizeInBytes", 0)
                         
                         # Get additional metadata from MongoDB
-                        db_metadata = get_file_metadata_from_db(item["id"])
+                        db_metadata = await get_file_metadata_from_db(item["id"])
 
                         files.append({
                             "node_id": item["id"],
@@ -416,12 +396,12 @@ def get_recursive_files_by_type(
                             "modified_at": item.get("modifiedAt", "")
                         })
                 else:
-                    subfolder_files = fetch_files_recursively(item["id"])
+                    subfolder_files = await fetch_files_recursively(item["id"])
                     files.extend(subfolder_files)
 
             return files
 
-        filtered_files = fetch_files_recursively(folder_id)
+        filtered_files = await fetch_files_recursively(folder_id)
 
         if not filtered_files:
             raise HTTPException(status_code=404, detail=f"No files of type '{file_type}' found")
@@ -440,8 +420,7 @@ def get_recursive_files_by_type(
     
 
 @router.get("/api/dms/files-by-creator/{creator}")
-def get_files_by_creator(creator: str):
-# def get_files_by_creator(creator: str, user = Depends(verify_token)):
+async def get_files_by_creator(creator: str, user = Depends(verify_token)):
     search_url = f"{ALFRESCO_URL}/api/-default-/public/search/versions/1/search"
     payload = {
         "query": {
@@ -466,7 +445,7 @@ def get_files_by_creator(creator: str):
                 item = entry["entry"]
                 if item.get("isFile", False):
                     # Get additional metadata from MongoDB
-                    db_metadata = get_file_metadata_from_db(item["id"])
+                    db_metadata = await get_file_metadata_from_db(item["id"])
                     
                     files.append({
                         "node_id": item["id"],

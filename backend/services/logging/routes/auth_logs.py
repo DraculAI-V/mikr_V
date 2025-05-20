@@ -57,5 +57,6 @@ def user_action(action: str, user=Depends(verify_token)):
     user_email = user_details.get("email")
     current_time = datetime.now()
     log_message = f"{action} | User_email: {user_email}, Time: {current_time.strftime('%Y-%m-%d %H:%M:%S')}"
+    print("logged message", log_message)
     logger.info(log_message)
     return {"status": "logged", "action": action}
