@@ -1,6 +1,8 @@
-from pydantic import Field
+from pydantic import Field 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
+from typing import Optional
+
 
 # Get the absolute path to the project's root directory
 BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
@@ -31,10 +33,10 @@ class ChatbotSettings(BaseSettings):
         vectordb_folder (str): Path to the folder containing vector database files
     """
     # LLM model configuration
-    BASE_URL: str = Field(alias='BASE_URL')
+  
     MODEL_REPO: str = Field(alias='MODEL_REPO')  # Repository or path for the model
     TEMPERATURE: float = Field(alias='TEMPERATURE')  # Controls randomness (higher = more random)
-    TOP_P: int = Field(alias='TOP_P')  # Nucleus sampling parameter (1-100)
+    TOP_P: float = Field(alias='TOP_P')  # Nucleus sampling parameter (1-100)
     RP_PENALTY: float = Field(alias='RP_PENALTY')  # Penalty for repetitive text
     MAX_LEN: int = Field(alias='MAX_LEN')  # Maximum token length for responses
     
@@ -51,6 +53,7 @@ class ChatbotSettings(BaseSettings):
     # File paths
     PDFS_FOLDER: str = Field(alias='PDFS_FOLDER')  # Path to source PDF documents
     vectordb_folder: str = Field(alias='vectordb_folder')  # Path to vector database files
+    BGE_RERANKER_MODEL_PATH: Optional[str] = Field(default=None, alias='BGE_RERANKER_MODEL_PATH')
     
     # Pydantic configuration for environment loading
     model_config = SettingsConfigDict(

@@ -5,3 +5,9 @@ class Item(BaseModel):
     profile: Optional[str]=None
     question: str
     module: str
+class FileRequest(BaseModel):
+    filename: str
+    label: Optional[str]=None
+    position: Optional[int]=None
+class KeywordRequest(BaseModel):
+    keyword: str
