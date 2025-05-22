@@ -139,7 +139,7 @@ class ChatBot:
 
         # Execute the collected code directly
         local_vars = {}
-
+        emoji = "⚠️" # A professional warning emoji
         try:
             exec(code, {"plt": plt}, local_vars)
 
@@ -148,7 +148,7 @@ class ChatBot:
             plt.close()
             buf.seek(0)
             img_base64 = base64.b64encode(buf.read()).decode('utf-8')
-
+            
             return {
                 "type": "image",
                 "data": img_base64
@@ -157,7 +157,7 @@ class ChatBot:
         except Exception as e:
             return {
                 "type": "error",
-                "data": f"Code execution failed: {str(e)}"
+                "data": f"{emoji} Failed to Generate Image. Please check your input or try again"
             }
 
     
