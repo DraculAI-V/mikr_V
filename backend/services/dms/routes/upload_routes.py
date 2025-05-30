@@ -78,7 +78,7 @@ async def upload_file(file: UploadFile = File(...),parent_name : str = Query(...
         }
 
         response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
-        print(response.status_code)
+        # print(response.status_code)
         
         # result = collection.insert_one(metadata)
         # result =await collection.insert(metadata)

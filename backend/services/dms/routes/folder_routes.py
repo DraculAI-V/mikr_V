@@ -58,7 +58,7 @@ async def create_folder(
     }
 
     response = requests.get(LOGGING_URL, params=log_data, headers=log_header)
-    print(response.status_code)
+    # print(response.status_code)
 
     return {"message": f"Created folder '{folder_name}' with Node ID {folder_id}"}
 
@@ -185,7 +185,7 @@ async def clone_folder(request: FolderCloneRequest, parent_name : str = Query("r
                 }
             
             response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
-            print(response.status_code)
+            # print(response.status_code)
 
             # clone_folder_structure(request.folder_path, root_folder_id, folders_collection, files_collection, access_token)
             await clone_folder_structure(request.folder_path, root_folder_id, access_token)
@@ -225,7 +225,7 @@ async def clone_folder_structure(local_path, alfresco_parent_folder_id, access_t
                 }
 
                 response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
-                print(response.status_code)
+                # print(response.status_code)
 
                 await folder_doc.insert()
                 
@@ -268,7 +268,7 @@ async def clone_folder_structure(local_path, alfresco_parent_folder_id, access_t
                 }
 
                 response=requests.get(LOGGING_URL,params=log_data, headers=log_header)
-                print(response.status_code)
+                # print(response.status_code)
 
                 await file_metadata.insert()
             else:
@@ -356,7 +356,7 @@ async def upload_and_clone_folder(
         await folder_doc.insert()
 
         log_data = {
-            "user_name": "Admin", "action": f"Created Root Folder{alfresco_root_folder_name_to_create}",
+            "user_name": "Admin", "action": f"Created Root Folder: {alfresco_root_folder_name_to_create}",
             "document_name": alfresco_root_folder_name_to_create, "document_id": root_alfresco_folder_id
         }
         response=requests.get(LOGGING_URL, params=log_data, headers=log_header)
