@@ -9,22 +9,16 @@ COPY requirements/user.txt requirements.txt
 COPY base/verify_main.py .
 
 # Install dependencies
-<<<<<<< HEAD:deployment/docker/Dockerfile.admin
-# RUN pip install -r requirements.txt
-RUN pip install --proxy=http://sauravkumarroy:Saurav9000%40%23@172.16.24.44:3128 \
-    --trusted-host pypi.org \
-    --trusted-host files.pythonhosted.org \
-    --trusted-host pythonhosted.org \
-    -r requirements.txt
-# Copy the auth service recursively
-COPY services/admin .
-=======
 RUN pip install -r requirements.txt
+# RUN pip install --proxy=http://sauravkumarroy:Saurav9000%40%23@172.16.24.44:3128 \
+#     --trusted-host pypi.org \
+#     --trusted-host files.pythonhosted.org \
+#     --trusted-host pythonhosted.org \
+#     -r requirements.txt
 
 
 # Copy the user service recursively
 COPY services/user .
->>>>>>> af557a6d3ab641f9c7fdc0319650eb7d3490e2cb:deployment/docker/Dockerfile.user
 
 # Expose port 8200
 EXPOSE 8200

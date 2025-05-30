@@ -116,7 +116,7 @@ async def update_file_metadata_by_name(
         }
 
         response = requests.get(METADATA_LOGGING_URL, params=log_data, headers=log_header)
-        print(response.status_code)
+        # print(response.status_code)
         
         return format_db_document_direct(updated_doc_raw)
 
