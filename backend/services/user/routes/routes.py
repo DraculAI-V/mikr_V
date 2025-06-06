@@ -14,59 +14,40 @@ from datetime import date
 
 router = APIRouter()
 
-@router.post("/save_user_question")
-async def post_question(data : UserQuestionRequest,user = Depends(verify_token)):
-    try:
-        user_details=user["user"]
-        userid = user_details.get("id") 
-        # print("user_id", userid)
-        response = await user_question(data=data,userid=userid)
-        # print(response)
-        return response
-    except Exception as e:
-        logging.error(Exception, exc_info=True)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch User Questions")
-
 # @router.post("/save_user_question")
 # async def post_question(data : UserQuestionRequest,user = Depends(verify_token)):
 #     try:
 #         user_details=user["user"]
-#         user_id = user_details.get("id") 
+#         userid = user_details.get("id") 
 #         # print("user_id", userid)
-#         response = await user_question(data=data,user_id=user_id)
+#         response = await user_question(data=data,userid=userid)
 #         # print(response)
 #         return response
 #     except Exception as e:
 #         logging.error(Exception, exc_info=True)
 #         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch User Questions")
-    
-@router.get("/module_questionByDate")
-async def module_questionDate(profile:str, module:str, user = Depends(verify_token)):
+
+@router.post("/save_user_question")
+async def post_question(data : UserQuestionRequest,user = Depends(verify_token)):
     try:
         user_details=user["user"]
-        userid = user_details.get("id") 
-        # userid = user.get("id") 
-        # print("user", userid)
-        response = await module_questionByDate(profile=profile,module=module,user_id=userid)
-        response = {
-            "questions" : response
-        }
+        user_id = user_details.get("id") 
+        # print("user_id", userid)
+        response = await user_question(data=data,user_id=user_id)
+        # print(response)
         return response
-    except HTTPException as e:
-        logging.error(str(e), exc_info=True)
-        raise HTTPException(status_code=e.status_code,detail=e.detail)
     except Exception as e:
-        logging.error(str(e), exc_info=True)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch Question by date")
+        logging.error(Exception, exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch User Questions")
     
 # @router.get("/module_questionByDate")
-# async def module_questionDate(user = Depends(verify_token)):
+# async def module_questionDate(profile:str, module:str, user = Depends(verify_token)):
 #     try:
 #         user_details=user["user"]
 #         userid = user_details.get("id") 
 #         # userid = user.get("id") 
 #         # print("user", userid)
-#         response = await module_questionByDate(user_id=userid)
+#         response = await module_questionByDate(profile=profile,module=module,user_id=userid)
 #         response = {
 #             "questions" : response
 #         }
@@ -78,22 +59,26 @@ async def module_questionDate(profile:str, module:str, user = Depends(verify_tok
 #         logging.error(str(e), exc_info=True)
 #         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch Question by date")
     
-
-
-@router.post("/module_answer")
-async def module_question(data:UserRequest,user = Depends(verify_token)):
+@router.get("/module_questionByDate")
+async def module_questionDate(user = Depends(verify_token)):
     try:
         user_details=user["user"]
         userid = user_details.get("id") 
         # userid = user.get("id") 
-        response = await getAnswers(data,userid)
+        # print("user", userid)
+        response = await module_questionByDate(user_id=userid)
+        response = {
+            "questions" : response
+        }
         return response
-    except HTTPException as ex:
-        return JSONResponse(content={"message": ex.detail}, status_code=ex.status_code)
-    except Exception as e:                                                                                           
-        logging.error(Exception, exc_info=True)
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch answer for module")
+    except HTTPException as e:
+        logging.error(str(e), exc_info=True)
+        raise HTTPException(status_code=e.status_code,detail=e.detail)
+    except Exception as e:
+        logging.error(str(e), exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch Question by date")
     
+
 
 # @router.post("/module_answer")
 # async def module_question(data:UserRequest,user = Depends(verify_token)):
@@ -105,29 +90,44 @@ async def module_question(data:UserRequest,user = Depends(verify_token)):
 #         return response
 #     except HTTPException as ex:
 #         return JSONResponse(content={"message": ex.detail}, status_code=ex.status_code)
-#     except Exception as e:
+#     except Exception as e:                                                                                           
 #         logging.error(Exception, exc_info=True)
 #         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch answer for module")
+    
+
+@router.post("/module_answer")
+async def module_question(data:UserRequest,user = Depends(verify_token)):
+    try:
+        user_details=user["user"]
+        userid = user_details.get("id") 
+        # userid = user.get("id") 
+        response = await getAnswers(data,userid)
+        return response
+    except HTTPException as ex:
+        return JSONResponse(content={"message": ex.detail}, status_code=ex.status_code)
+    except Exception as e:
+        logging.error(Exception, exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to fetch answer for module")
 
 
-# @router.post("/start_session")
-# async def start_session(user=Depends(verify_token)):
-#     try:
-#         user_details=user["user"]
-#         userid = user_details.get("id") 
+@router.post("/start_session")
+async def start_session(user=Depends(verify_token)):
+    try:
+        user_details=user["user"]
+        userid = user_details.get("id") 
 
-#         # Create an empty session
-#         new_session = ChatResponse(
-#             user_id=PydanticObjectId(userid),
-#             date=[date.today()],
-#             chat_entries=[]  # No question yet
-#         )
-#         await new_session.insert()
+        # Create an empty session
+        new_session = ChatResponse(
+            user_id=PydanticObjectId(userid),
+            date=[date.today()],
+            chat_entries=[]  # No question yet
+        )
+        await new_session.insert()
 
-#         return {
-#             "message": "New session created successfully",
-#             "session_id": str(new_session.id)
-#         }
+        return {
+            "message": "New session created successfully",
+            "session_id": str(new_session.id)
+        }
 
-#     except Exception as e:
-#         raise HTTPException(status_code=500, detail=f"Failed to create session: {str(e)}")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create session: {str(e)}")

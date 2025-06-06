@@ -21,26 +21,26 @@ class SourceEntry(BaseModel):
     content: str
     page: int
 
-# class ChatEntry(BaseModel):
-#     question: str
-#     q_hash: str
-#     answer: str
-#     image: Optional[str] = None
-#     source: Optional[Dict[str, List[SourceEntry]]] = None
-
-# class ChatResponse(Document):
-#     user_id : BeanieObjectId
-#     date : List[date]
-#     chat_entries: List[ChatEntry]
+class ChatEntry(BaseModel):
+    question: str
+    q_hash: str
+    answer: str
+    image: Optional[str] = None
+    source: Optional[Dict[str, List[SourceEntry]]] = None
 
 class ChatResponse(Document):
-    profile_id : BeanieObjectId
-    module_id : BeanieObjectId
     user_id : BeanieObjectId
-    question : str
-    q_hash:str
-    answer : str
-    image: Optional[str] = None
-    # source: Dict[str, List[SourceEntry]] = None
-    source: Optional[Dict[str, List[SourceEntry]]] = None
     date : List[date]
+    chat_entries: List[ChatEntry]
+
+# class ChatResponse(Document):
+#     profile_id : BeanieObjectId
+#     module_id : BeanieObjectId
+#     user_id : BeanieObjectId
+#     question : str
+#     q_hash:str
+#     answer : str
+#     image: Optional[str] = None
+#     # source: Dict[str, List[SourceEntry]] = None
+#     source: Optional[Dict[str, List[SourceEntry]]] = None
+#     date : List[date]

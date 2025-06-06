@@ -57,35 +57,35 @@ def make_hash(term:str):
     hash.update(temp)
     return hash.hexdigest()
 
-async def ishash_present(hash:str,userid):
-    today_date = datetime.now().date()
-    chat = await ChatResponse.find(
-        ChatResponse.q_hash == hash,
-        ChatResponse.user_id == BeanieObjectId(userid),
-        ChatResponse.date == today_date
-    ).to_list()
-
-    if chat:
-        return True
-    else:
-        return False
-
-
-# async def ishash_present(q_hash: str, user_id, session_id: str) -> bool:
+# async def ishash_present(hash:str,userid):
 #     today_date = datetime.now().date()
-#     chat_response = await ChatResponse.find_one(
-#         ChatResponse.id == ObjectId(session_id),
-#         ChatResponse.user_id == BeanieObjectId(user_id)
-#     )
+#     chat = await ChatResponse.find(
+#         ChatResponse.q_hash == hash,
+#         ChatResponse.user_id == BeanieObjectId(userid),
+#         ChatResponse.date == today_date
+#     ).to_list()
 
-#     if not chat_response:
+#     if chat:
+#         return True
+#     else:
 #         return False
-        
-#     for entry in chat_response.chat_entries:
-#         if entry.q_hash == q_hash and today_date in chat_response.date:
-#             return True
 
-#     return False
+
+async def ishash_present(q_hash: str, user_id, session_id: str) -> bool:
+    today_date = datetime.now().date()
+    chat_response = await ChatResponse.find_one(
+        ChatResponse.id == ObjectId(session_id),
+        ChatResponse.user_id == BeanieObjectId(user_id)
+    )
+
+    if not chat_response:
+        return False
+        
+    for entry in chat_response.chat_entries:
+        if entry.q_hash == q_hash and today_date in chat_response.date:
+            return True
+
+    return False
 
 
 
