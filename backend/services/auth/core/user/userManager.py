@@ -153,6 +153,11 @@ class UserManager(ObjectIDIDMixin,BaseUserManager[User,BeanieObjectId]):
             # Trigger after-register event
             await self.on_after_register(created_user, request)
 
+            # return {
+            #     "message": "user registered successfully",
+            #     "user_details": created_user
+            # }
+
             return created_user
 
         except Exception as e:

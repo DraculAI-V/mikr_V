@@ -474,7 +474,7 @@ def extract_file_summary(file_path: str, mime_type: str) -> Optional[str]:
         return "N/A"
     except Exception as e:
         logger.error(f"Error extracting file summary: {str(e)}")
-        return None
+        return "n/a"
 
 __all__=[
     "logger",

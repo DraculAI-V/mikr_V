@@ -225,7 +225,7 @@ async def delete_metadata_field(
         }
 
         response = requests.get(METADATA_LOGGING_URL, params=log_data, headers=log_header)
-        print(response.status_code)
+        # print(response.status_code)
         
         logger.info(f"Successfully processed delete request for field '{FIELD_TO_DELETE}' from file '{file_name}'.")
         return {
