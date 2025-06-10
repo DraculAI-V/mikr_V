@@ -24,6 +24,8 @@ from langchain_community.cross_encoders import HuggingFaceCrossEncoder
 from core.model.model_loader import load_llm
 from core.util import CPU, CUDA
 from config.config import chatbotSettings
+
+
 @dataclass
 class ChatBot:
     """
@@ -81,7 +83,7 @@ class ChatBot:
                 # This wrapper handles loading the sentence-transformers model internally.
                 self._langchain_cross_encoder = HuggingFaceCrossEncoder(
                     model_name=self.re_ranker, # Pass the path/name here
-                     model_kwargs={'max_length': 512} # If you need to pass specific kwargs to underlying ST model
+                    #  model_kwargs={'max_length': 512} # If you need to pass specific kwargs to underlying ST model
                 )
                 print("LangChain HuggingFaceCrossEncoder loaded successfully.")
 
@@ -237,7 +239,6 @@ class ChatBot:
             # Iterate over retrieved documents.
             for doc in docs:
                 source_element = os.path.basename(doc.metadata.get('source'))
-                # print(f"Doc: {doc.metadata.get('source')} | Snippet: {doc.page_content[:200]}")
                 
                 # Ensure page is an integer. (This variable may be used for page, row, or slide number.)
                 page = doc.metadata.get('page_number', 0)
@@ -263,21 +264,59 @@ class ChatBot:
                 else:
                     label = f"Page {page}"
 
-                # only add a citation link if we have a positive page/row/slide number
-                if page and page > 0:
-                    url = f"/documents/{source_element}#page={page}"
-                    citation = f" ([{source_element} - {label}]({url}))"
-                else:
-                    citation = ""  # no citation if we don't have a valid page
+                # Build the inline link formatted using Markdown.
+                content_with_link = f"{doc.page_content} ([{source_element} - {label}](#))"
 
-                # build your LLM context chunk
-                content_with_link = doc.page_content.strip() + citation
-
-                source_documents_llm.setdefault(source_element, []).append({
+                # Populate the LLM-friendly source documents dictionary.
+                if source_element not in source_documents_llm:
+                    source_documents_llm[source_element] = []
+                source_documents_llm[source_element].append({
                     'content': content_with_link,
                     'page': page,
                     'document_name': source_element
                 })
+                # source_element = os.path.basename(doc.metadata.get('source'))
+                # # print(f"Doc: {doc.metadata.get('source')} | Snippet: {doc.page_content[:200]}")
+                
+                # # Ensure page is an integer. (This variable may be used for page, row, or slide number.)
+                # page = doc.metadata.get('page_number', 0)
+                # if isinstance(page, str):
+                #     try:
+                #         page = int(page)
+                #     except ValueError:
+                #         page = 0
+
+                # # Populate the raw source documents dictionary.
+                # if source_element not in source_documents:
+                #     source_documents[source_element] = []
+                # source_documents[source_element].append({
+                #     'content': doc.page_content,
+                #     'page': page
+                # })
+                
+                # # Determine the label based on file extension.
+                # if source_element.lower().endswith('.xlsx'):
+                #     label = f"Row {page}"
+                # elif source_element.lower().endswith('.docx'):
+                #     label = f"Slide {page}"
+                # else:
+                #     label = f"Page {page}"
+
+                # # only add a citation link if we have a positive page/row/slide number
+                # if page and page > 0:
+                #     url = f"/documents/{source_element}#page={page}"
+                #     citation = f" ([{source_element} - {label}]({url}))"
+                # else:
+                #     citation = ""  # no citation if we don't have a valid page
+
+                # # build your LLM context chunk
+                # content_with_link = doc.page_content.strip() + citation
+
+                # source_documents_llm.setdefault(source_element, []).append({
+                #     'content': content_with_link,
+                #     'page': page,
+                #     'document_name': source_element
+                # })
                             
             # Debug: Print final count of source documents.
             print(f"Returning {len(source_documents)} source document groups")
@@ -325,7 +364,7 @@ class ChatBot:
             llm_context_str = "No context was retrieved or an error occurred." # Fallback
         
         # Construct the system prompt with detailed instructions and retrieved context
-        system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/llma70b_prompt.txt")
+        system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/old_prompt.txt")
 
         system_message_prompt = SystemMessagePromptTemplate.from_template(
             system_template,
@@ -406,17 +445,73 @@ class ChatBot:
         #print(full_response)
 
     def generate_response(self, system_prompt, source):
+        if system_prompt is None or source is None:
+            print(system_prompt , source)
+            # yield error message as JSON string and stop
+            yield json.dumps({
+                "status": "streaming",
+                "answer": "⚠️ Sorry for the delay, we couldn't fetch data right now. Please try again later."
+            })
+            return  # stop generator here
+
         response_generator = self.llm.stream(system_prompt)
 
         yield json.dumps({"status": "streaming", "source": source})
         print("streaming Start")
-        full_response = ""
+        code_block = ""
+        inside_code = False
+        code_delimiter = None  # Can be ``` or ``
+
+        backtick_buffer = ""
 
         for partial_response in response_generator:
-            full_response += partial_response
-            yield json.dumps({"status": "streaming", "answer": partial_response})
+            print("partial_response", partial_response)
+            clean_response = partial_response.strip()
+
+            if clean_response in ["<think>", "</think>", "html" ,"python"]:
+                continue
+
+            # Collect potential backtick sequences
+            if re.match(r"^`+$", clean_response):
+                backtick_buffer += clean_response
+
+                # If we've collected a valid delimiter (`` or ```), handle it
+                if backtick_buffer in ["``", "```"]:
+                    if not inside_code:
+                        yield json.dumps({"status": "execution_started" , "answer":""})
+                        yield json.dumps({"status": "execution_started" , "answer":""})
+                        inside_code = True
+                        code_block = ""
+                        code_delimiter = backtick_buffer
+                        backtick_buffer = ""
+                        continue
+                    elif backtick_buffer == code_delimiter:
+                        inside_code = False
+                        result = self.process_code(code_block)
+                        print('result' , result)
+                        if result["type"] == "image":
+                            yield json.dumps({"status": "image_generated", "image": result["data"]})
+                        elif result["type"] == "error":
+                            yield json.dumps({"status": "code_error", "error": result["data"]})
+                        else:
+                            yield json.dumps({"status": "code_executed", "result": result})
+                        code_delimiter = None
+                        backtick_buffer = ""
+                        continue
+                continue  # Wait to accumulate full backtick
+            else:
+                # Reset backtick buffer if not part of backtick sequence
+                backtick_buffer = ""
+
+            # Accumulate or stream
+            if inside_code:
+                code_block += partial_response
+            else:
+                yield json.dumps({"status": "streaming", "answer": partial_response})
 
         yield json.dumps({"status": "complete"})
+        yield json.dumps({"status": "stream complete"})
+
 
         # print(full_response)
         #yield json.dumps({"status": "stream complete"})
@@ -425,16 +520,33 @@ class ChatBot:
         return self.generate_response(prompt, source)
     
 
-    def build_prompt_and_source(self,scraped_data, user_query):
+    def build_prompt_and_source(self, scraped_data, user_query):
+        error_items = [item for item in scraped_data if "error" in item]
+        if error_items:
+            print('error_items',error_items)
+            # Instead of yielding, return None to indicate error
+            return None, None
+
         source_urls = [item.get("url", "") for item in scraped_data]
+
+        system_message_prompt = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/old_prompt.txt")
+
+        chat_prompt = ChatPromptTemplate.from_messages([system_message_prompt])
+
         context = "\n\n".join(
             f"[{item['title']}]({item['url']}) - {item['content'].strip()}" for item in scraped_data
         )
-        prompt = (
-            f"You are given the following news articles:\n{context}\n\n"
-            f"Based on the above information, answer this question:\n{user_query}"
-            f"format your answer in markdown format"
-        )
+        print("DEBUG scraped_data:", scraped_data)
+        
+        
+        formatted_prompt = chat_prompt.format_prompt(query=user_query, context=context)
         source = ", ".join(source_urls)
-        return prompt, source
-  
+        print("DEBUG formatted_prompt:", formatted_prompt)
+        print("DEBUG source:", source)
+        return formatted_prompt, source
+
+
+        
+
+       
+       

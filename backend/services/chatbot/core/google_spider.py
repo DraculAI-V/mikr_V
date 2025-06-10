@@ -1,8 +1,12 @@
 import os
 import scrapy
 from readability import Document
+import datetime
 from bs4 import BeautifulSoup
-from urllib.parse import quote, urlparse, parse_qs, urlunparse, urlencode , unquote
+from urllib.parse import quote, urlparse, parse_qs, urlunparse, urlencode, unquote
+from twisted.internet.error import TimeoutError, TCPTimedOutError, DNSLookupError, ConnectionRefusedError
+
+os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
 KEYWORD_CONTEXT_MAP = {
     "maitri": "related to ministry of shipping, waterways and ports",
@@ -18,7 +22,7 @@ KEYWORD_CONTEXT_MAP = {
 
 MINISTRY_KEYWORDS = {
     "ministry of shipping, waterways and ports": [
-        "shipping", "port", "waterway", "sagarmala", "maitri"
+        "shipping", "port", "waterway", "sagarmala", "maitri", "sagarmanthan", "sagar manthan"
     ],
     "ministry of road transport and highways": [
         "road", "highway", "bharatmala", "transport", "nhai", "road safety"
@@ -38,7 +42,7 @@ MINISTRY_KEYWORDS = {
 }
 
 GENERIC_MINISTRY_TERMS = [
-    "scheme", "initiative", "program", "policy", 
+    "scheme", "initiative", "program", "policy",
     "government", "ministry", "department", "govt", "yojana"
 ]
 
@@ -77,7 +81,8 @@ class GoogleSearchSpider(scrapy.Spider):
                 if not context and any(term in keyword_lower for term in GENERIC_MINISTRY_TERMS):
                     context = DEFAULT_GENERIC_CONTEXT
 
-        self.search_query = f"{keyword} {context}".strip() if context else keyword
+        self.search_query = f"{keyword} {context or ''} latest news".strip()
+        print("query", self.search_query)
         self.results = results_list if results_list is not None else []
         os.makedirs("results", exist_ok=True)
 
@@ -90,9 +95,11 @@ class GoogleSearchSpider(scrapy.Spider):
         }
 
         for engine, url in search_engines.items():
+            self.logger.info(f"Sending request to {engine}: {url}")
             yield scrapy.Request(
                 url,
                 callback=self.parse_search_results,
+                errback=self.handle_failure,
                 meta={'engine': engine}
             )
 
@@ -101,27 +108,66 @@ class GoogleSearchSpider(scrapy.Spider):
         qs = parse_qs(parsed.query)
         return unquote(qs.get('uddg', [''])[0])
 
-
     def parse_search_results(self, response):
-        engine = response.meta.get('engine')
-        links = []
+        try:
+            self.logger.info(f"Parsing results from: {response.url}")
+            self.logger.info(f"Response status: {response.status}")
+            self.logger.info(f"Sample HTML: {response.text[:500]}")  
+            engine = response.meta.get('engine')
+            links = []
 
-        if engine == "duckduckgo":
-            raw_links = response.css("a.result__a::attr(href)").getall()
-            links = [self.get_true_url(link) for link in raw_links if "uddg=" in link]
-        elif engine == "bing":
-            links = response.css("li.b_algo h2 a::attr(href)").getall()
-        elif engine == "yahoo":
-            links = response.css("div.dd.algo.algo-sr h3.title a::attr(href)").getall()
+            if engine == "duckduckgo":
+                raw_links = response.css("a.result__a::attr(href)").getall()
+                links = [self.get_true_url(link) for link in raw_links if "uddg=" in link]
+            elif engine == "bing":
+                links = response.css("li.b_algo h2 a::attr(href)").getall()
+            elif engine == "yahoo":
+                links = response.css("div.dd.algo.algo-sr h3.title a::attr(href)").getall()
 
-        for link in links[:3]:  # Limit to 3 per engine
-            yield scrapy.Request(
-                url=link,
-                callback=self.parse_content,
-                meta={'source_engine': response.meta.get('engine')},
-                dont_filter=True
-            )
+            for link in links[:3]:  # Limit to 3 per engine
+                yield scrapy.Request(
+                    url=link,
+                    callback=self.parse_content,
+                    meta={'source_engine': response.meta.get('engine')},
+                    dont_filter=True
+                )
 
+            self.logger.info(f"[{engine}] response url: {response.url}")
+            self.logger.info(f"[{engine}] response snippet: {response.text[:500]}")
+
+        except Exception as e:
+            error_msg = "⚠️ Sorry for the delay, we couldn't fetch data right now. Please try again later."
+            self.logger.error(f"Error in parse_search_results: {str(e)}")
+            self.results.append({"error": error_msg})
+
+    def handle_failure(self, failure):
+        request = failure.request
+        url = request.meta.get("original_url", request.url)
+
+        self.logger.error(f"❌ Failed to fetch {url}")
+        self.logger.error(f"Failure type: {failure.type}")
+        self.logger.error(f"Failure value: {failure.value}")
+
+        if failure.check(TimeoutError, TCPTimedOutError):
+            self.results.append({
+                "url": url,
+                "error": f"⚠️ Timeout while fetching: {url}. Took longer than 30s."
+            })
+        elif failure.check(DNSLookupError):
+            self.results.append({
+                "url": url,
+                "error": f"⚠️ DNS lookup failed for {url}."
+            })
+        elif failure.check(ConnectionRefusedError):
+            self.results.append({
+                "url": url,
+                "error": f"⚠️ Connection refused for {url}."
+            })
+        else:
+            self.results.append({
+                "url": url,
+                "error": f"⚠️ Unknown error while fetching {url}: {failure.value}"
+            })
 
     def parse_content(self, response):
         try:
@@ -146,9 +192,20 @@ class GoogleSearchSpider(scrapy.Spider):
                     "title": title,
                     "content": cleaned_content
                 })
-               
-            
-
 
         except Exception as e:
             self.logger.error(f"Error parsing {response.url}: {e}")
+
+    def closed(self, reason):
+        """
+        Called when the spider finishes crawling.
+        Append an error if no valid content was found.
+        """
+        has_valid = any("content" in item for item in self.results)
+        self.logger.info(f"Spider closed because: {reason}")
+
+        if not has_valid:
+            self.results.append({
+                "error": "⚠️ All sources failed. No valid content could be fetched."
+            })
+            self.logger.warning("All links failed. No usable content collected.")
