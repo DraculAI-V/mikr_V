@@ -73,6 +73,7 @@ async def chatbot_query(item: Item , user = Depends(verify_token)) :
             regenerate=False,
             profile=item.profile,
             user_id=item.user_id,
+            access_token = user_access_token,
             user_session_id=item.session_id
         )
          # Clear GPU memory after processing
