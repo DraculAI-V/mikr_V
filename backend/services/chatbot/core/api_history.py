@@ -14,7 +14,7 @@ class ApiChatMessageHistory(BaseChatMessageHistory):
         api_base_url: str,
         user_id: str,
         session_id: str,
-        access_token : str
+        access_token :str
     ):
         self.get_url = f"{api_base_url}/api/question/module_answer"
         self.post_url = f"{api_base_url}/api/question/save_user_question"
@@ -35,7 +35,7 @@ class ApiChatMessageHistory(BaseChatMessageHistory):
         """Retrieve messages by making a GET request to the History API."""
         try:
             response = self.session.post(
-                self.get_url, json={"user_id": self.user_id, "session_id": self.session_id}
+                self.get_url, json={"session_id": self.session_id}
             )
             response.raise_for_status()
 
@@ -66,7 +66,6 @@ class ApiChatMessageHistory(BaseChatMessageHistory):
         entries = self._messages_to_entries(messages)
         for entry in entries:
             payload = {
-                "user_id": self.user_id,
                 "session_id": self.session_id,
                 "question": entry.get("question"),
                 "answer": entry.get("answer"),

@@ -65,14 +65,15 @@ async def chatbot_query(item: Item , user = Depends(verify_token)) :
             query_qn += "?"
 
         user_access_token = user['access_token']
-        print(user_access_token)
+        user_id = user['user_id']
+        print(user_access_token , user_id)
 
         chatbot_response_gen = chatbot.updated_llm_ans(
             module=item.module,
             query=query_qn,
             regenerate=False,
             profile=item.profile,
-            user_id=item.user_id,
+            user_id=user_id,
             access_token = user_access_token,
             user_session_id=item.session_id
         )
@@ -132,7 +133,6 @@ async def get_file_by_name(request: FileRequest):
 @api_appChat.post("/chatbot/scrape" )
 async def scrape_keyword(request: KeywordRequest ,user = Depends(verify_token)):
     keyword = request.keyword
-    user_id = request.user_id
     session_id = request.session_id
 
     with Manager() as manager:
@@ -144,7 +144,8 @@ async def scrape_keyword(request: KeywordRequest ,user = Depends(verify_token)):
         parsed_results = list(results)
 
         user_access_token = user['access_token']
-        print(user_access_token)
+        user_id = user['user_id']
+        print(user_access_token ,user_id)
 
         if not parsed_results:
             return StreamingResponse(
@@ -153,8 +154,8 @@ async def scrape_keyword(request: KeywordRequest ,user = Depends(verify_token)):
                     regenerate=False,
                     profile=None,
                     user_id=user_id,
-                    access_token = user_access_token,
                     session_id=session_id,
+                    access_token=user_access_token,
                     source="None"
                 ),
                 media_type="application/json"
@@ -169,8 +170,8 @@ async def scrape_keyword(request: KeywordRequest ,user = Depends(verify_token)):
                 regenerate=False,
                 profile=None,
                 user_id=user_id,
-                access_token = user_access_token,
                 session_id=session_id,
+                access_token=user_access_token,
                 source=source
             ),
             media_type="application/json"
