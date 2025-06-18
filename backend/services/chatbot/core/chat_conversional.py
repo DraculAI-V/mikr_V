@@ -140,12 +140,13 @@ class ChatBot:
 
 
     ### NEW: Helper method to manage conversation memory
-    def _get_or_create_history(self, user_id: str, session_id: str) -> BaseChatMessageHistory:
+    def _get_or_create_history(self, user_id: str, session_id: str , access_token : str) -> BaseChatMessageHistory:
         """Initializes our custom history class with separate identifying fields."""
         return ApiChatMessageHistory(
             api_base_url=self.history_api_url,
             user_id=user_id,
             session_id=session_id,
+            access_token=access_token
         )
 
 
@@ -269,8 +270,8 @@ class ChatBot:
             return ("An error occurred while retrieving the data.", [])
 
     ### MODIFIED: This is the main function to update for conversation.
-    async def updated_llm_ans(self, module, query, regenerate, profile, user_id, user_session_id):
-        history = self._get_or_create_history(user_id=user_id, session_id=user_session_id)
+    async def updated_llm_ans(self, module, query, regenerate, profile, user_id, access_token, user_session_id):
+        history = self._get_or_create_history(user_id=user_id, session_id=user_session_id , access_token = access_token)
         previous_messages = history.messages
         print(f"Flow Step 2: Loaded {len(previous_messages)} messages for user '{user_id}'.")
 
@@ -398,8 +399,8 @@ class ChatBot:
 
         return "\n".join(history_lines)
 
-    def generate_response(self, query, regenerate, profile, user_id, session_id, source):
-        history = self._get_or_create_history(user_id=user_id, session_id=session_id)
+    def generate_response(self, query, regenerate, profile, user_id, session_id, access_token, source):
+        history = self._get_or_create_history(user_id=user_id, session_id=session_id , access_token=access_token)
         previous_messages = history.messages
        
 
