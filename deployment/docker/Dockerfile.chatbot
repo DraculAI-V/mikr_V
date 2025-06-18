@@ -5,6 +5,7 @@ FROM chatbot-base-image:latest
 WORKDIR /app
 RUN pip uninstall nympy
 RUN pip install numpy==1.26.4 rank_bm25
+COPY base/verify_main.py .
 # Copy the application-specific files into the container
 COPY base/verify_main.py .
 COPY services/chatbot .
