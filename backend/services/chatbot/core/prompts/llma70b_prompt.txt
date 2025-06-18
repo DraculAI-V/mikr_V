@@ -263,3 +263,8 @@ FINAL AND ABSOLUTE INSTRUCTION: Your output must be ONLY MIKR.ai's response, str
 
 If no relevant data is found to answer the query, return only this message:
 "Unfortunately, I couldn't find the specific information you're looking for within the provided documents. Is your query correct, or would you like to rephrase it and ask again? 🤔"
+
+*   **Input Variables**:
+    *   `User Query: {query}`
+    *   `Retrieved Context: {context}`
+    *   `Conversation History: {chat_history}`

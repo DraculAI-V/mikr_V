@@ -9,6 +9,8 @@ from core.embeddings import CustomSentenceTransformerEmbeddings
 from sentence_transformers.cross_encoder import CrossEncoder as STransformersCrossEncoder
 from core.embeddings_BAAI import CustomBGEEmbeddings
 import re
+from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 import io
 import ast
 import base64
@@ -330,119 +332,153 @@ class ChatBot:
                 "An error occurred while retrieving the data. Please try again later, or contact the Developer Team if the issue persists.",
                 ["We apologize for the inconvenience and appreciate your patience."]
             )
-    def updated_llm_ans(self, module, query, regenerate, profile):
+    def updated_llm_ans(self, module, query, regenerate, profile, user_id, user_session_id):
         """
-        Generate an answer to a user query by retrieving context and processing through LLM.
-        
-        This method retrieves relevant documents, constructs a prompt with system
-        instructions and the context, then streams the generated response from the LLM.
-        
-        Args:
-            module (str): The module to query against
-            query (str): The user's question
-            regenerate (bool): Whether to regenerate the answer
-            profile (str): The user profile
-            
-        Yields:
-            str: JSON-formatted strings representing partial responses or status updates
+        Generate a conversational, context-aware answer using LCEL,
+        while streaming results in the specific JSON format required by the UI.
         """
-        # Retrieve relevant context and source information
-        context_dict_from_retriever, source = self.retriever_data(module, query, regenerate, profile)
+        # --- PREPARATION (From New Function) ---
+        # This part remains the same: get history, retrieve context, build the prompt.
 
+        history = self._get_or_create_history(user_id=user_id, session_id=user_session_id)
+        previous_messages = history.messages
+        print(f"Flow Step 2: Loaded {len(previous_messages)} messages for user '{user_id}'.")
 
-# --- NEW: Format the context for the LLM ---
-        llm_context_str = ""
-        if isinstance(context_dict_from_retriever, dict): # Check if it's the expected dict
-            all_content_parts = []
-            for doc_name, chunks in context_dict_from_retriever.items():
-                for chunk_info in chunks:
-                    all_content_parts.append(chunk_info['content']) # 'content' already has citation
-            llm_context_str = "\n\n---\n\n".join(all_content_parts) # Join with a clear separator
-        elif isinstance(context_dict_from_retriever, str): # Handle error message case
-            llm_context_str = context_dict_from_retriever
+        # 1. Retrieve RAG context and source information
+        context_dict, source = self.retriever_data(module, query, regenerate, profile)
+
+        # 2. Format the retrieved context into a single string
+        if isinstance(context_dict, dict) and context_dict:
+            all_content_parts = [chunk['content'] for chunks in context_dict.values() for chunk in chunks]
+            llm_context_str = "\n\n---\n\n".join(all_content_parts)
         else:
-            llm_context_str = "No context was retrieved or an error occurred." # Fallback
+            llm_context_str = "No relevant context was found in the documents."
+
+        # 3. Define the prompt template using LCEL components
+        system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/chatbot_prompt1.txt")
         
-        # Construct the system prompt with detailed instructions and retrieved context
-        system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/old_prompt.txt")
+        prompt = ChatPromptTemplate.from_messages([
+            ("system", system_template),
+            MessagesPlaceholder(variable_name="chat_history"),
+            ("human", "{input}"),
+        ])
 
-        system_message_prompt = SystemMessagePromptTemplate.from_template(
-            system_template,
-            template_format="f-string",  # Explicitly match Python syntax
-            input_variables=["query", "context"]  # Explicitly declare inputs
-        )
-
-        chat_prompt = ChatPromptTemplate.from_messages([system_message_prompt])
-
-        formatted_prompt = chat_prompt.format_prompt(
-            query=query,  # Your query variable
-            context=llm_context_str  # Your context variable
-        )
-
-        # For LLM interaction
-        messages = formatted_prompt.to_messages()
-
-        # print(len(system_prompt))
-        # Get a streaming response from the LLM
-        response_generator = self.llm.stream(messages)
+        # 4. Create the core LCEL chain
+        runnable_chain = prompt | self.llm
         
-        yield json.dumps({"status": "streaming", "source": source})
-        print("streaming Start")
+        print("Flow Step 3: Generating new answer...")
 
-        code_block = ""
-        inside_code = False
-        code_delimiter = None  # Can be ``` or ``
+        # --- STREAMING & DATA COLLECTION (Merged Logic) ---
+        # This generator now produces the JSON format from the OLD function.
+        def stream_and_collect_generator():
+            full_text_response = ""
+            processed_code_output = None
+            
+            # First, yield the source information, just like the old function did.
+            # Note: The old function used '{"status": "streaming", "source": source}', 
+            # we'll use a dedicated source message for clarity. If you need the exact
+            # old format, change this line.
+            yield json.dumps({"type": "source", "data": source}) + "\n"
 
-        backtick_buffer = ""
+            llm_stream = runnable_chain.stream({
+                "input": query, 
+                "context": llm_context_str, 
+                "chat_history": previous_messages
+            })
+            
+            code_block, inside_code, buffer = "", False, ""
+            
+            # In LCEL, stream() yields AIMessageChunk objects. We need their .content
+            for chunk in llm_stream:
+                content = chunk.content
+                buffer += content
 
-        for partial_response in response_generator:
-            print("partial_response", partial_response)
-            clean_response = partial_response.strip()
+                # --- Code block detection logic (Improved from both versions) ---
+                if "```" in buffer and not inside_code:
+                    parts = buffer.split("```", 1)
+                    text_before = parts[0]
+                    if text_before:
+                        full_text_response += text_before
+                        # Yield in OLD format: {"status": "streaming", "answer": ...}
+                        yield json.dumps({"status": "streaming", "answer": text_before}) + "\n"
+                    
+                    # Yield in OLD format: {"status": "execution_started"}
+                    yield json.dumps({"status": "execution_started", "answer": ""}) + "\n"
+                    inside_code = True
+                    code_block = parts[1] # Start accumulating the code
+                    buffer = ""
 
-            if clean_response in ["<think>", "</think>", "html" ,"python"]:
-                continue
+                elif "```" in buffer and inside_code:
+                    parts = buffer.split("```", 1)
+                    code_block += parts[0]
+                    
+                    # Process the completed code block
+                    result = self.process_code(code_block)
+                    processed_code_output = result # Save for DB
 
-            # Collect potential backtick sequences
-            if re.match(r"^`+$", clean_response):
-                backtick_buffer += clean_response
+                    # Yield results in OLD format
+                    if result.get("type") == "image":
+                        yield json.dumps({"status": "image_generated", "image": result.get("data")}) + "\n"
+                    elif result.get("type") == "error":
+                        yield json.dumps({"status": "code_error", "error": result.get("data")}) + "\n"
+                    else: # Assumes other types are text-based results
+                        yield json.dumps({"status": "code_executed", "result": result}) + "\n"
+                    
+                    inside_code = False
+                    code_block = ""
+                    buffer = parts[1] # Anything after the closing ```
 
-                # If we've collected a valid delimiter (`` or ```), handle it
-                if backtick_buffer in ["``", "```"]:
-                    if not inside_code:
-                        yield json.dumps({"status": "execution_started" , "answer":""})
-                        yield json.dumps({"status": "execution_started" , "answer":""})
-                        inside_code = True
-                        code_block = ""
-                        code_delimiter = backtick_buffer
-                        backtick_buffer = ""
-                        continue
-                    elif backtick_buffer == code_delimiter:
-                        inside_code = False
-                        result = self.process_code(code_block)
-                        print('result' , result)
-                        if result["type"] == "image":
-                            yield json.dumps({"status": "image_generated", "image": result["data"]})
-                        elif result["type"] == "error":
-                            yield json.dumps({"status": "code_error", "error": result["data"]})
-                        else:
-                            yield json.dumps({"status": "code_executed", "result": result})
-                        code_delimiter = None
-                        backtick_buffer = ""
-                        continue
-                continue  # Wait to accumulate full backtick
-            else:
-                # Reset backtick buffer if not part of backtick sequence
-                backtick_buffer = ""
+                elif not inside_code:
+                    full_text_response += buffer
+                    # Yield in OLD format: {"status": "streaming", "answer": ...}
+                    yield json.dumps({"status": "streaming", "answer": buffer}) + "\n"
+                    buffer = ""
+            
+            # Handle any remaining text in the buffer after the loop
+            if buffer and not inside_code:
+                full_text_response += buffer
+                yield json.dumps({"status": "streaming", "answer": buffer}) + "\n"
 
-            # Accumulate or stream
-            if inside_code:
-                code_block += partial_response
-            else:
-                yield json.dumps({"status": "streaming", "answer": partial_response})
+            # Yield completion signals in OLD format
+            yield json.dumps({"status": "complete"}) + "\n"
+            yield json.dumps({"status": "stream complete"}) + "\n"
+            
+            # Return the fully collected data for saving to the database
+            return full_text_response, processed_code_output
 
-        yield json.dumps({"status": "complete"})
-        yield json.dumps({"status": "stream complete"})
-        #print(full_response)
+        # --- EXECUTION AND DATABASE SAVING (From New Function) ---
+        # This part remains the same. It consumes the generator and saves the history.
+        collected_data = {}
+        def run_and_save_results(gen):
+            # This magic part `yield from gen` passes all yields from the generator
+            # to the caller, and captures the final `return` value.
+            final_result = yield from gen
+            if final_result:
+                 collected_data['text'], collected_data['code'] = final_result
+        
+        final_generator = run_and_save_results(stream_and_collect_generator())
+        yield from final_generator
+
+        # --- Flow Step 4: Send New Answer to Database ---
+        print("Flow Step 4: Sending new answer turn to database...")
+        final_text = collected_data.get('text', '')
+        final_code_output = collected_data.get('code')
+
+        # Create the final list of messages to be saved
+        new_messages = [
+            HumanMessage(content=query),
+            AIMessage(
+                content=final_text,
+                additional_kwargs={
+                    "source": source,
+                    "image": final_code_output.get('data') if final_code_output and final_code_output.get('type') == 'image' else None
+                }
+            )
+        ]
+        
+        # Use add_messages to append the new turn to the history
+        history.add_messages(new_messages)
+        print(f"Flow complete. History for user '{user_id}' is now updated.")
 
     def generate_response(self, system_prompt, source):
         if system_prompt is None or source is None:

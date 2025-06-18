@@ -54,6 +54,8 @@ class ChatbotSettings(BaseSettings):
     PDFS_FOLDER: str = Field(alias='PDFS_FOLDER')  # Path to source PDF documents
     vectordb_folder: str = Field(alias='vectordb_folder')  # Path to vector database files
     BGE_RERANKER_MODEL_PATH: Optional[str] = Field(default=None, alias='BGE_RERANKER_MODEL_PATH')
+
+    HISTORY_API_URL: str = Field(alias='HISTORY_API_URL') 
     
     # Pydantic configuration for environment loading
     model_config = SettingsConfigDict(

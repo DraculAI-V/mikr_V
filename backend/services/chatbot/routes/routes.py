@@ -5,7 +5,8 @@ import torch
 import logging
 
 from pathlib import Path
-from core.chatbot import ChatBot  # Import chatbot logic
+# from core.chatbot import ChatBot  # Import chatbot logic
+from core.chat_conversional import ChatBot
 from core.schema.schemas import Item ,FileRequest ,KeywordRequest# Import the schema
 from typing import Optional
 from config.config import chatbotSettings
@@ -15,9 +16,10 @@ from core.google_spider import GoogleSearchSpider
 from scrapy.crawler import CrawlerProcess
 from scrapy.utils.project import get_project_settings
 import asyncio 
+from verify_main import verify_token
 # Create an API router for chatbot endpoints
 api_appChat = APIRouter()
-chatbot = ChatBot()  # Initialize chatbot instance for handling queries
+chatbot = ChatBot()  # Initialize chatbot instance for handling queries0000
 
 def remove_prefix_if_present(module: str) -> str:
     """
@@ -39,7 +41,7 @@ def run_scrapy_spider(keyword: str, shared_list):
         print(f"Error in Scrapy process: {e}")
 
 @api_appChat.post("/chatbot/query")
-async def chatbot_query(item: Item):
+async def chatbot_query(item: Item , user = Depends(verify_token)) :
     """
     Rest Service endpoint for querying the LLM with a module-specific question.
     
@@ -58,48 +60,35 @@ async def chatbot_query(item: Item):
     # Clear GPU memory before processing
     torch.cuda.empty_cache()
     try:
-        # Format the question (ensure it ends with a question mark)
         query_qn = item.question.strip()
-        if not query_qn.endswith('?'):
-            query_qn += '?'
-        regenerate = False
+        if not query_qn.endswith("?"):
+            query_qn += "?"
 
-        async def generate_answer(query_qn):
-            """
-            Inner async generator function that produces the streaming response.
-            
-            Args:
-                query_qn (str): The formatted question
-                
-            Yields:
-                str: Partial responses from the chatbot as they become available
-            """
-            # Log the profile and module being queried
-            print(item.profile, item.module)
-            
-            # Get a response generator from the chatbot
-            response_generator = chatbot.updated_llm_ans(item.module, query_qn, regenerate, item.profile)
-            async def async_wrap(sync_gen):
-                for item in sync_gen:
-                    yield item
-            # Yield each partial response as it's generated
-            for partial_response in response_generator:
-                if partial_response:
-                    yield partial_response
-                    await asyncio.sleep(0)
+        user_access_token = user['access_token']
+        print(user_access_token)
+
+        chatbot_response_gen = chatbot.updated_llm_ans(
+            module=item.module,
+            query=query_qn,
+            regenerate=False,
+            profile=item.profile,
+            user_id=item.user_id,
+            user_session_id=item.session_id
+        )
+         # Clear GPU memory after processing
+        torch.cuda.empty_cache()
+    
+
+        return StreamingResponse(chatbot_response_gen, media_type="text/event-stream")
+    
     except Exception as ex:
-        # Log and handle any errors that occur
         logging.error(str(ex), exc_info=True)
         raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, 
+            status_code=500,
             detail="Failed to query from AI"
         )
-
-    # Clear GPU memory after processing
-    torch.cuda.empty_cache()
-    
-    # Return the streaming response
-    return StreamingResponse(generate_answer(query_qn), media_type="application/json")
+   
+   
 
 @api_appChat.post("/chatbot/file")
 async def get_file_by_name(request: FileRequest):
@@ -137,10 +126,13 @@ async def get_file_by_name(request: FileRequest):
         detail=f"File '{filename}' not found in search path"
     )
 
+
+
 @api_appChat.post("/chatbot/scrape")
 async def scrape_keyword(request: KeywordRequest):
     keyword = request.keyword
-    #user_query = request.query
+    user_id = request.user_id
+    session_id = request.session_id
 
     with Manager() as manager:
         results = manager.list()
@@ -148,13 +140,32 @@ async def scrape_keyword(request: KeywordRequest):
         p.start()
         p.join()
 
-        # Prepare the prompt from scraped data and user query
         parsed_results = list(results)
 
         if not parsed_results:
-            prompt = "There was an error retrieving data from the internet. Please try again."
-            source = "None"
-        else:
-            prompt, source = chatbot.build_prompt_and_source(parsed_results, keyword)
+            return StreamingResponse(
+                chatbot.generate_response(
+                    query=keyword,
+                    regenerate=False,
+                    profile=None,
+                    user_id=user_id,
+                    session_id=session_id,
+                    source="None"
+                ),
+                media_type="application/json"
+            )
 
-        return StreamingResponse(chatbot.scrape_llm_response(prompt, source), media_type="application/json")
+        # Get only the source (no prompt)
+        source = chatbot.build_prompt_and_source(parsed_results)
+
+        return StreamingResponse(
+            chatbot.generate_response(
+                query=keyword,
+                regenerate=False,
+                profile=None,
+                user_id=user_id,
+                session_id=session_id,
+                source=source
+            ),
+            media_type="application/json"
+        )
