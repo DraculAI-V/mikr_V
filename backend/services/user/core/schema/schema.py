@@ -6,6 +6,7 @@ class UserRequest(BaseModel):
     # module : str
     #question : str
     session_id: str
+    # user_id: str
 
 class SourceEntry(BaseModel):
     content: str

@@ -67,5 +67,5 @@ app.add_middleware(
 app.include_router( 
     question_routes,
     prefix="/api/question",
-    tags=["Users_queations"]
+    tags=["Users_questions"]
 )

@@ -402,6 +402,7 @@ def get_reset_password_router(
     ):
         try:
             user = await user_manager.get_by_email(email)
+            # print("user details", user)
         except exceptions.UserNotExists:
             return None
         
@@ -413,10 +414,8 @@ def get_reset_password_router(
 
         try:
             reset_token = await user_manager.forgot_password(user, request)
-            # return {"message": "reset token generated"}
         except exceptions.UserInactive:
-            pass
-
+            raise HTTPException(status_code=400, detail="User is inactive")
         return {"reset_token" : reset_token}
 
     @router.post(
