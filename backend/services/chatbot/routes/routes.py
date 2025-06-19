@@ -65,8 +65,8 @@ async def chatbot_query(item: Item , user = Depends(verify_token)) :
             query_qn += "?"
 
         user_access_token = user['access_token']
-        user_id = user['user_id']
-        print(user_access_token , user_id)
+        user_id = None
+        print(user_access_token)
 
         chatbot_response_gen = chatbot.updated_llm_ans(
             module=item.module,
@@ -144,8 +144,8 @@ async def scrape_keyword(request: KeywordRequest ,user = Depends(verify_token)):
         parsed_results = list(results)
 
         user_access_token = user['access_token']
-        user_id = user['user_id']
-        print(user_access_token ,user_id)
+        user_id = None
+        print(user_access_token)
 
         if not parsed_results:
             return StreamingResponse(
@@ -154,8 +154,8 @@ async def scrape_keyword(request: KeywordRequest ,user = Depends(verify_token)):
                     regenerate=False,
                     profile=None,
                     user_id=user_id,
+                    access_token = user_access_token,
                     session_id=session_id,
-                    access_token=user_access_token,
                     source="None"
                 ),
                 media_type="application/json"
@@ -170,8 +170,8 @@ async def scrape_keyword(request: KeywordRequest ,user = Depends(verify_token)):
                 regenerate=False,
                 profile=None,
                 user_id=user_id,
+                access_token = user_access_token,
                 session_id=session_id,
-                access_token=user_access_token,
                 source=source
             ),
             media_type="application/json"
