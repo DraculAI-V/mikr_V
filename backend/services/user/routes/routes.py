@@ -1,9 +1,11 @@
+
+from typing import List
 import logging
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, Response,status,HTTPException
 from fastapi.responses import JSONResponse
 
-from core.model.models import ChatResponse
+from core.model.models import ChatResponse, Modules
 from core.schema.schema import (
     UserQuestionRequest,
     UserRequest,
@@ -29,9 +31,11 @@ router = APIRouter()
 
 @router.post("/save_user_question")
 async def post_question(data : UserQuestionRequest,user = Depends(verify_token)):
+# async def post_question(data : UserQuestionRequest):
     try:
         user_details=user["user"]
         user_id = user_details.get("id") 
+        # user_id = data.user_id
         # print("user_id", userid)
         response = await user_question(data=data,user_id=user_id)
         # print(response)
@@ -97,9 +101,11 @@ async def module_questionDate(user = Depends(verify_token)):
 
 @router.post("/module_answer")
 async def module_question(data:UserRequest,user = Depends(verify_token)):
+# async def module_question(data:UserRequest):
     try:
         user_details=user["user"]
         userid = user_details.get("id") 
+        # userid = data.user_id
         # userid = user.get("id") 
         response = await getAnswers(data,userid)
         return response
@@ -131,3 +137,14 @@ async def start_session(user=Depends(verify_token)):
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to create session: {str(e)}")
+    
+
+
+@router.get("/modules", response_model=List[str])
+async def get_module_names():
+    try:
+        modules = await Modules.find_all().to_list()
+        return [mod.name for mod in modules]
+    except Exception as e:
+        logging.error(f"Failed to fetch module names: {e}", exc_info=True)
+        return []

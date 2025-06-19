@@ -2,6 +2,8 @@ import logging
 from typing import Dict, List
 from bson import ObjectId
 from fastapi import HTTPException
+from fastapi.responses import JSONResponse
+
 from pydantic import BaseModel
 from core.utils import (
     get_profileId_byName,
@@ -235,9 +237,9 @@ async def getAnswers(data:UserRequest,userid):
             )
         
         if not chat.chat_entries:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="No chat entries found in this session"
+            return JSONResponse(
+                status_code = 204,
+                Content = {"chat_entries":[]}
             )
         
         if chat:
