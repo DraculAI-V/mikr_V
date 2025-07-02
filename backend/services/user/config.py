@@ -15,6 +15,12 @@ class MongoSettings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=str(ENV_PATH),extra='ignore')
 
+class FileSettings(BaseSettings):
+    pdfs_path : str = Field(alias='PDFS_FOLDER')
+
+    model_config = SettingsConfigDict(env_file=str(ENV_PATH),extra='ignore')
+
 setting = MongoSettings()
+file_settings = FileSettings()
 
 database = AsyncIOMotorClient(setting.mongo_url)[setting.mongo_db]

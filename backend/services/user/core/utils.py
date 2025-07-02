@@ -1,16 +1,64 @@
+from ast import List
+from typing import List
 from datetime import datetime
 import logging
+import os
 from beanie import BeanieObjectId
 from bson import ObjectId
 from fastapi.responses import JSONResponse
 from fastapi import HTTPException
+from pydantic import BaseModel
 from core.model.models import (
     ChatResponse,
     Profiles,
     Modules
 )
+from config import setting, file_settings
 from beanie.operators import In
 import hashlib
+
+def get_profilesName_inDIR():
+    return set(profile for profile in os.listdir(file_settings.pdfs_path) 
+                if os.path.isdir(os.path.join(file_settings.pdfs_path,profile)))
+
+async def get_profileName_inDB():
+    class ProfileName(BaseModel):
+        name: str
+    try:
+        profilesDB = await Profiles.find_all().project(ProfileName).to_list()
+        return set(i.name for i in  profilesDB)
+    except Exception as e:
+        logging.error(f"Error while getting profile name from DB {str(e)}",exc_info=True)
+
+def get_modules_profileDIR(profile:str):
+    try:
+        path = os.path.join(file_settings.pdfs_path,profile)
+        modules = os.listdir(path)
+        return set(module for module in modules if os.path.isdir(os.path.join(path,module)))
+    except Exception as e:
+        logging.error(f"Error while getting modules for a profile in DIR {str(e)}",exc_info=True) 
+
+async def get_modules_profileDB(profile):
+    try:
+        profiles = await Profiles.find(In(Profiles.name,[profile])).to_list()
+        result = set(id for _profile in profiles for id in _profile.modules_id)
+        return await get_module_names_by_ids(result)
+    except Exception as e:
+        logging.error(f"Error happened while fetching module for profiles in DB {str(e)}",exc_info=True)
+
+async def get_module_names_by_ids(module_id: List[BeanieObjectId]) -> List[str]:
+    class ModuleId(BaseModel):
+        _id:BeanieObjectId
+        name:str
+    try:
+        modules = await Modules.find(In(Modules.id,module_id)).project(ModuleId).to_list()
+        module_ids = [module.name for module in modules]
+        return set(module_ids)
+    except Exception as e:
+        logging.error(f"Error happened while fetching name for modules by its ids {str(e)}",exc_info=True)
+
+
+
 
 async def get_profileId_byName(profile:str):
     _profile = await Profiles.find_one(Profiles.name == profile)

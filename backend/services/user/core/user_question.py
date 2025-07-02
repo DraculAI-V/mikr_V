@@ -238,8 +238,8 @@ async def getAnswers(data:UserRequest,userid):
         
         if not chat.chat_entries:
             return JSONResponse(
-                status_code = 204,
-                Content = {"chat_entries":[]}
+                status_code = 200,
+                content = {"chat_entries":[]}
             )
         
         if chat:
