@@ -144,7 +144,14 @@ async def start_session(user=Depends(verify_token)):
 async def get_module_names():
     try:
         modules = await Modules.find_all().to_list()
-        return [mod.name for mod in modules]
+        module_names = [mod.name for mod in modules]
+
+        # Move "DOCUMENTS" to the front if it exists
+        if "DOCUMENTS" in module_names:
+            module_names.remove("DOCUMENTS")
+            module_names.insert(0, "DOCUMENTS")
+
+        return module_names
     except Exception as e:
         logging.error(f"Failed to fetch module names: {e}", exc_info=True)
         return []

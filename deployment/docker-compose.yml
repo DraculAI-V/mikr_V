@@ -76,6 +76,7 @@ services:
       - envs/user.env
     volumes:
         - ./database/ssl:/etc/ssl/mongo
+        - /home/jamal/Documents/pdfs:/app/data/pdfs
     networks:
       app_network:
         ipv4_address: 172.18.0.16
