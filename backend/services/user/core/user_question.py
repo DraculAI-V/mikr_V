@@ -262,3 +262,56 @@ async def getAnswers(data:UserRequest,userid):
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Internal Server Error"
         )
+    
+async def delete_user_question(session_id: str):
+    try:
+        # Convert to ObjectId
+        try:
+            session_oid = ObjectId(session_id)
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid session_id format")
+
+        # Query by _id
+        existing_chat = await ChatResponse.find_many({"_id": session_oid}).to_list()
+        #print(f"Found chat: {existing_chat}")
+
+        if not existing_chat:
+            # Raise an HTTP exception if the chat response is not found
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Chat response not found"
+            )
+
+        # Delete the chat response
+        for chat in existing_chat:
+            await chat.delete()
+
+        # Return a success response
+        return {
+            "message": "Chat response deleted successfully"
+        }
+
+    except HTTPException as http_exc:
+        # Raise HTTP exceptions as is
+        raise http_exc
+    except Exception as e:
+        logging.error(
+            f"Error deleting chat response: {str(e)}",
+            exc_info=True
+        )
+        # Raise an HTTP exception for any server errors
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal Server Error"
+        )
+
+    except Exception as e:
+        logging.error(
+            f"Error while deleting chat for session_id '{session_id}': {str(e)}",
+            exc_info=True
+        )
+        # Raise an HTTP exception for any server errors
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal Server Error"
+        )

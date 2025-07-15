@@ -2,15 +2,16 @@
 from typing import List
 import logging
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, Response,status,HTTPException
+from fastapi import APIRouter, Body, Depends, Response,status,HTTPException
 from fastapi.responses import JSONResponse
 
 from core.model.models import ChatResponse, Modules
 from core.schema.schema import (
+    DeleteChatRequest,
     UserQuestionRequest,
     UserRequest,
 )
-from core.user_question import getAnswers, module_questionByDate, user_question
+from core.user_question import getAnswers, module_questionByDate, user_question, delete_user_question
 from verify_main import verify_token
 from datetime import date
 
@@ -141,7 +142,7 @@ async def start_session(user=Depends(verify_token)):
 
 
 @router.get("/modules", response_model=List[str])
-async def get_module_names():
+async def get_module_names(user=Depends(verify_token)):
     try:
         modules = await Modules.find_all().to_list()
         module_names = [mod.name for mod in modules]
@@ -155,3 +156,28 @@ async def get_module_names():
     except Exception as e:
         logging.error(f"Failed to fetch module names: {e}", exc_info=True)
         return []
+
+
+@router.post("/delete_chat")
+async def delete_chat(data: DeleteChatRequest, user=Depends(verify_token)
+    ):
+
+    try:
+        # Call the delete_user_question function
+        session_id=data.session_id
+        response = await delete_user_question(session_id)
+        return response
+
+    except HTTPException as http_exc:
+        # Raise HTTP exceptions as is
+        raise http_exc
+    except Exception as e:
+        logging.error(
+            f"Error in API for deleting chat response for question '{data.session_id}': {str(e)}",
+            exc_info=True
+        )
+        # Raise an HTTP exception for any server errors
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal Server Error"
+        )
