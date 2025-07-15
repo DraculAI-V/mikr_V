@@ -19,3 +19,6 @@ class UserQuestionRequest(UserRequest):
     # source: Dict[str, List[SourceEntry]] = None
     source: Optional[Dict[str, List[SourceEntry]]] = None
     # reference : Optional[List[ReferenceRequest]] = None
+
+class DeleteChatRequest(BaseModel):
+    session_id : str
