@@ -13,8 +13,8 @@ class ApiChatMessageHistory(BaseChatMessageHistory):
         self,
         api_base_url: str,
         user_id: str,
+        access_token : str,
         session_id: str,
-        access_token :str
     ):
         self.get_url = f"{api_base_url}/api/question/module_answer"
         self.post_url = f"{api_base_url}/api/question/save_user_question"
@@ -69,9 +69,12 @@ class ApiChatMessageHistory(BaseChatMessageHistory):
                 "session_id": self.session_id,
                 "question": entry.get("question"),
                 "answer": entry.get("answer"),
+                "source" : entry.get("source",{}),
+                "image" : entry.get("image")
                 
             }
             try:
+                print('payload' , payload)
                 response = self.session.post(self.post_url, json=payload)
                 response.raise_for_status()
             except requests.exceptions.RequestException as e:
@@ -103,6 +106,13 @@ class ApiChatMessageHistory(BaseChatMessageHistory):
         # Do NOT append any leftover unanswered question
 
         return entries
+    
+    
+    def get_human_messages_only(self) -> List[HumanMessage]:
+        """Retrieve only HumanMessage entries from the chat history."""
+        all_messages = self.messages  # This calls the .messages property
+        return [msg for msg in all_messages if isinstance(msg, HumanMessage)]
+
 
 
 
@@ -121,3 +131,30 @@ class ApiChatMessageHistory(BaseChatMessageHistory):
         """Append a single message to history."""
         new_messages = self.messages + [message]
         self.add_messages(new_messages)
+
+    def get_recent_chat_turns(self, max_turns: int = 4) -> List[BaseMessage]:
+        """
+        Returns the most recent N Human-AI turns, flattened and reversed
+        (newest first) for optimal model context processing.
+        """
+        turns = []
+        last_human = None
+
+        for msg in self.messages:
+            if isinstance(msg, HumanMessage):
+                last_human = msg
+            elif isinstance(msg, AIMessage) and last_human:
+                turns.append((last_human, msg))
+                last_human = None
+
+        # Get only the latest N turns
+        recent = turns[-max_turns:]
+        
+        # Flatten and reverse
+        chat_history = []
+        for human, ai in reversed(recent):
+            chat_history.append(human)
+            chat_history.append(ai)
+
+        return chat_history
+

@@ -42,7 +42,9 @@ class ChatbotSettings(BaseSettings):
     
     # Retrieval configuration
     K: int = Field(alias='K')  # Number of documents to retrieve
-    
+    K_SCRAPE: int = Field(alias='K_SCRAPE')
+    TOKEN_LEN: int = Field(alias='TOKEN_LEN')
+
     # System configuration
     WORKERS: int = Field(alias='WORKERS')  # Number of worker processes
     
@@ -54,9 +56,9 @@ class ChatbotSettings(BaseSettings):
     PDFS_FOLDER: str = Field(alias='PDFS_FOLDER')  # Path to source PDF documents
     vectordb_folder: str = Field(alias='vectordb_folder')  # Path to vector database files
     BGE_RERANKER_MODEL_PATH: Optional[str] = Field(default=None, alias='BGE_RERANKER_MODEL_PATH')
-
+    SCRAPE_URL: str = Field(alias='SCRAPE_URL')  
     HISTORY_API_URL: str = Field(alias='HISTORY_API_URL') 
-    
+    VLLM_BASE_URL: str = Field(alias='VLLM_BASE_URL')
     # Pydantic configuration for environment loading
     model_config = SettingsConfigDict(
         env_file=str(ENV_PATH),  # Path to the environment file
