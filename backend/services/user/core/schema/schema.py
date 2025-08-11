@@ -6,6 +6,7 @@ class UserRequest(BaseModel):
     # module : str
     #question : str
     session_id: str
+    # user_id: str
 
 class SourceEntry(BaseModel):
     content: str
@@ -18,3 +19,6 @@ class UserQuestionRequest(UserRequest):
     # source: Dict[str, List[SourceEntry]] = None
     source: Optional[Dict[str, List[SourceEntry]]] = None
     # reference : Optional[List[ReferenceRequest]] = None
+
+class DeleteChatRequest(BaseModel):
+    session_id : str

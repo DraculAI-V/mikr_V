@@ -21,7 +21,7 @@ from core.schema.schemas import UserResponse, Credentials
 from config import auth_settings
 from core.user.userManager import get_user_manager
 from core.dependencies import get_database_strategy, get_refresh_database_strategy
-from core.model.models import RefreshToken, User,Role
+from core.model.models import AccessToken, RefreshToken, User,Role
 from core.auth.backend import AuthBackend 
 from verify_main import verify_token
 
@@ -50,6 +50,29 @@ current_superuser = fastapi_users.current_user(active=True,superuser=True)
 
  
 router = APIRouter()
+
+@router.get("/num_visited")
+async def number_visitor():
+    try:
+        all_user = await User.find_all().to_list()
+        visitor = sum(user.visited for user in all_user)
+        return {"total_visited": visitor}
+    except Exception as e:
+        logging.error(str(e), exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to get number of users logged in"
+        )
+
+@router.get("/num_loggedin")
+async def number_active_user():
+    try:
+        tokens = await AccessToken.find_all().to_list()
+        print(tokens)
+        return {"loggin_users": len(tokens)}
+    except Exception as e:
+        logging.error(str(e), exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to get number of users loggedin")
 
 
 # @router.get(
@@ -402,6 +425,7 @@ def get_reset_password_router(
     ):
         try:
             user = await user_manager.get_by_email(email)
+            # print("user details", user)
         except exceptions.UserNotExists:
             return None
         
@@ -413,10 +437,8 @@ def get_reset_password_router(
 
         try:
             reset_token = await user_manager.forgot_password(user, request)
-            # return {"message": "reset token generated"}
         except exceptions.UserInactive:
-            pass
-
+            raise HTTPException(status_code=400, detail="User is inactive")
         return {"reset_token" : reset_token}
 
     @router.post(
