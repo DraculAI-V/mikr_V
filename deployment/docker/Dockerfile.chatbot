@@ -10,6 +10,7 @@ COPY base/verify_main.py .
 # Copy the application-specific files into the container
 COPY base/verify_main.py .
 COPY services/chatbot .
+ENV PYTHONUNBUFFERED=1
 
 # Expose port (if necessary)
 EXPOSE 8600

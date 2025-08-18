@@ -19,6 +19,7 @@ RUN pip install -r requirements.txt
 
 # Copy the user service recursively
 COPY services/user .
+ENV PYTHONUNBUFFERED=1
 
 # Expose port 8200
 EXPOSE 8200

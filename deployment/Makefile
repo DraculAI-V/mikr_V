@@ -26,8 +26,6 @@ build: chatbot-base-image
 # Show running services
 ps:
 	docker compose ps -a
-# Remove all containers and volumes
-clean:
-	docker compose down --volumes --remove-orphans
-	docker system prune -a -f  # Cleanup dangling images and containers
+
+#rm -f chatbot-base-image
 

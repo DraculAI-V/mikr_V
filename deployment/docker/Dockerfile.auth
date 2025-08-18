@@ -16,6 +16,7 @@ RUN pip install -r requirements.txt
 #     -r requirements.txt
 # Copy the auth service recursively
 COPY services/auth .
+ENV PYTHONUNBUFFERED=1
 
 # Expose port 8500
 EXPOSE 8500

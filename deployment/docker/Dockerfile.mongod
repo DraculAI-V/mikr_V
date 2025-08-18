@@ -9,6 +9,7 @@ COPY encryptionKey /etc/mongodb/encryptionKey
 
 # Copy the MongoDB configuration file
 COPY mongod.conf /etc/mongod.conf
+ENV PYTHONUNBUFFERED=1
 
 # Expose the MongoDB port
 EXPOSE 8900

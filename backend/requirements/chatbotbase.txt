@@ -58,3 +58,4 @@ uvicorn
 torch
 sentence_transformers
 rank_bm25
+nest_asyncio

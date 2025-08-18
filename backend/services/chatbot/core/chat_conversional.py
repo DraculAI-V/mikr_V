@@ -485,7 +485,7 @@ Your job is to:
                 llm_context_str = "No relevant context was found in the documents."
 
             # 2. Load system prompt
-            system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/chatbot_prompt.txt")
+            system_template = self.load_prompt("/app/chatbot_mount/chatbot_prompt.txt")
 
             if not system_template or not sources:
                 yield json.dumps({
@@ -625,7 +625,7 @@ Your job is to:
         # Create full system prompt with chat history
 
         # Create full system prompt with chat history
-        system_template = self.load_prompt("/media/ailab/DATA1/GitRepo/mikrProject/backend/services/chatbot/core/prompts/gcp_prompt.txt")
+        system_template = self.load_prompt("/app/chatbot_mount/gcp_prompt.txt")
         prompt = ChatPromptTemplate.from_messages([
             ("system", system_template),
             MessagesPlaceholder(variable_name="chat_history"),

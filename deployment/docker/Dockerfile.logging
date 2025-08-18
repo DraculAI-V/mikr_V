@@ -17,6 +17,7 @@ RUN pip install -r requirements.txt
 #     -r requirements.txt
 # Copy the service code
 COPY services/logging .
+ENV PYTHONUNBUFFERED=1
 
 EXPOSE 8800
 
