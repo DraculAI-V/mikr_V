@@ -12,9 +12,11 @@ deployment/database/mongod_old.conf
 deployment/database/mongodb
 deployment/chatbot_mount
 deployment/chatbot-base-image
+deployment/mikr_volume_mount/
 backend/services/chatbot/core/chatbot1.py
 .gitignore
 venMikr/
 .vscode/
 backend/services/chatbot/config/config.py
 backend/services/chatbot/core/model/model_loader.py
+

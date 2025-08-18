@@ -1,0 +1,10 @@
+  GNU nano 5.4                                 scraper.txt                                           
+fastapi
+uvicorn
+aiohttp
+beautifulsoup4
+lxml
+readability-lxml
+scrapy
+
+
