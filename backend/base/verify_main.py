@@ -2,7 +2,7 @@ from fastapi import Request, HTTPException, Depends
 from starlette.status import HTTP_403_FORBIDDEN, HTTP_401_UNAUTHORIZED
 import httpx
 
-AUTH_VERIFY_URL = "http://192.168.1.32:8500/api/auth/verify"
+AUTH_VERIFY_URL = "http://auth:8500/api/auth/verify"
 
 async def verify_token(request: Request):
     # Extract Authorization header
