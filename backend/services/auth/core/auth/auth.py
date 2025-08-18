@@ -75,6 +75,18 @@ async def number_active_user():
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Failed to get number of users loggedin")
 
 
+# @router.get("/num_loggedin")
+# async def number_active_user():
+#     try:
+#         active_users = await User.find(User.is_active == True).count()
+#         return {"logged_in_users": active_users}
+#     except Exception as e:
+#         logging.error(str(e), exc_info=True)
+#         raise HTTPException(
+#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+#             detail="Failed to get number of users logged in"
+#         )
+
 # @router.get(
 #     "/m",
 #     response_model=UserResponse,

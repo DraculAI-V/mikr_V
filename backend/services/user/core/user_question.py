@@ -69,6 +69,12 @@ async def user_question(data: UserQuestionRequest, user_id: str):
 
         if is_duplicate:
             return {"message": "Same question already saved for today"}
+        print(data)
+
+        parsed_source = {
+            k: [e.dict() if hasattr(e, "dict") else e for e in v]
+            for k, v in (data.source or {}).items()
+        }
 
         # Create new ChatEntry
         new_entry = ChatEntry(
@@ -76,7 +82,7 @@ async def user_question(data: UserQuestionRequest, user_id: str):
             q_hash=qhash,
             answer=data.answer,
             image=data.image,
-            source=data.source
+            source=parsed_source
         )
 
         session_id = data.session_id
@@ -146,18 +152,73 @@ async def user_question(data: UserQuestionRequest, user_id: str):
 #         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal Server Error")
 
 
+# async def module_questionByDate(user_id: str) -> Dict[str, List[str]]:
+#     try:
+#         today = date.today()
+#         yesterday = today - timedelta(days=1)
+#         last_7_days = [today - timedelta(days=i) for i in range(2, 8)]
+
+#         chats = await ChatResponse.find(
+#             ChatResponse.user_id == BeanieObjectId(user_id),
+#             In(ChatResponse.date, [today, yesterday] + last_7_days)
+#         ).to_list()
+
+#         if not chats:
+#             return JSONResponse(
+#                 status_code = 200,
+#                 content = {"No chats found for the given user.":[]}
+#             )
+
+#         output = {
+#             "today": [],
+#             "yesterday": [],
+#             "last_7_days": []
+#         }
+#         print(chats)
+#         for chat in chats:
+#             if chat.chat_entries:
+#                 first_entry = chat.chat_entries[0]
+#                 entry_data = {
+#                     "session_id": str(chat.id),
+#                     "question": first_entry.question
+#                 }
+
+#                 if chat.date == today:
+#                     output["today"].append(entry_data)
+#                 elif chat.date == yesterday:
+#                     output["yesterday"].append(entry_data)
+#                 elif chat.date in last_7_days:
+#                     output["last_7_days"].append(entry_data)
+#         print("output",output)
+#         return output
+
+#     except HTTPException as http_err:
+#         raise http_err
+#     except Exception as e:
+#         raise HTTPException(
+#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+#             detail="Internal Server Error"
+#         )
+
 async def module_questionByDate(user_id: str) -> Dict[str, List[str]]:
     try:
-
         today = date.today()
         yesterday = today - timedelta(days=1)
         last_7_days = [today - timedelta(days=i) for i in range(2, 8)]
 
+        all_dates = [today, yesterday] + last_7_days
+
         chats = await ChatResponse.find(
             ChatResponse.user_id == BeanieObjectId(user_id),
-            In(ChatResponse.date, [today, yesterday] + last_7_days)
+            In(ChatResponse.date, all_dates)
         ).to_list()
-        
+
+        if not chats:
+            return JSONResponse(
+                status_code=200,
+                content={"No chats found for the given user.": []}
+            )
+
         output = {
             "today": [],
             "yesterday": [],
@@ -165,31 +226,33 @@ async def module_questionByDate(user_id: str) -> Dict[str, List[str]]:
         }
 
         for chat in chats:
-            if chat.chat_entries:
-                first_entry = chat.chat_entries[0]  # Get the first question from chat_entries
+            if not chat.chat_entries or not chat.date:
+                continue
 
-                entry_data = {
-                    "session_id": str(chat.id),
-                    "question": first_entry.question
-                }
+            # extract the first (and only) date from the list
+            chat_date = chat.date[0]  # Assuming date is a list with one date
+            first_entry = chat.chat_entries[0]
+            entry_data = {
+                "session_id": str(chat.id),
+                "question": first_entry.question
+            }
 
-                # Now, we check the date of the session and categorize accordingly
-                if today in chat.date:
-                    output["today"].append(entry_data)
-                elif yesterday in chat.date:
-                    output["yesterday"].append(entry_data)
-                elif any(day in chat.date for day in last_7_days):
-                    output["last_7_days"].append(entry_data)
-
+            if chat_date == today:
+                output["today"].append(entry_data)
+            elif chat_date == yesterday:
+                output["yesterday"].append(entry_data)
+            elif chat_date in last_7_days:
+                output["last_7_days"].append(entry_data)
 
         return output
 
-    except HTTPException as e:
-        raise HTTPException(status_code=e.status_code, detail=e.detail)
+    except HTTPException as http_err:
+        raise http_err
     except Exception as e:
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Internal Server Error")
-
-
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal Server Error"
+        )
 # async def getAnswers(data:UserRequest,userid):
 #     try:
 #         profile_id = await get_profileId_byName(data.profile)
