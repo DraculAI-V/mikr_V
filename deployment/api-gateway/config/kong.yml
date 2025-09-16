@@ -5,6 +5,16 @@ _transform: true
 # GLOBAL CONFIG
 # ---------------------------------------------------------------------
 services:
+  - name: ui-service
+    url: http://ui-nginx:80
+    routes:
+      - name: ui-route
+        hosts:
+          - mikr.belai.in
+        paths:
+          - /
+        strip_path: false
+
   - name: chatbot_service
     url: http://172.18.0.12:8600
     routes:
