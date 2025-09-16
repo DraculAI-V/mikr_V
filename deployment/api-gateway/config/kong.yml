@@ -1,0 +1,137 @@
+_format_version: "3.0"
+_transform: true
+
+# ---------------------------------------------------------------------
+# GLOBAL CONFIG
+# ---------------------------------------------------------------------
+services:
+  - name: chatbot_service
+    url: http://172.18.0.12:8600
+    routes:
+      - name: chatbot-route
+        paths: ["/api/chatbot"]
+        methods: ["GET", "POST", "OPTIONS"]
+        hosts: ["mikr.belai.in", "localhost", "35.200.185.112"]
+        strip_path: false
+        plugins:
+          - name: external-auth
+            config:
+              url: http://auth-service:8010/api/auth/verify
+              connect_timeout: 5000
+              send_timeout: 5000
+              read_timeout: 5000
+
+
+  - name: auth_service
+    url: http://172.18.0.11:8500
+    routes:
+      - name: auth-route
+        paths: ["/api/auth", "/api/user"]
+        methods: ["GET", "POST", "OPTIONS"]
+        hosts: ["mikr.belai.in", "localhost", "35.200.185.112"]
+        strip_path: false
+
+  - name: question-service
+    url: http://172.18.0.16:8200
+    routes:
+      - name: question-route
+        paths: ["/api/question"]
+        methods: ["GET", "POST", "OPTIONS"]
+        hosts: ["mikr.belai.in", "localhost", "35.200.185.112"]
+        strip_path: false
+        plugins:
+          - name: external-auth
+            config:
+              url: http://auth-service:8010/api/auth/verify
+              connect_timeout: 5000
+              send_timeout: 5000
+              read_timeout: 5000
+
+
+  - name: logging_service
+    url: http://172.18.0.14:8800
+    routes:
+      - name: logging-route
+        paths: ["/api/logging"]
+        methods: ["GET", "POST", "OPTIONS"]
+        hosts: ["mikr.belai.in", "localhost", "35.200.185.112"]
+        strip_path: false
+        plugins:
+          - name: external-auth
+            config:
+              url: http://auth-service:8010/api/auth/verify
+              connect_timeout: 5000
+              send_timeout: 5000
+              read_timeout: 5000
+
+
+  - name: dms_service
+    url: http://172.18.0.13:8700
+    routes:
+      - name: dms-route
+        paths: ["/api/dms"]
+        methods: ["GET", "POST", "OPTIONS"]
+        hosts: ["mikr.belai.in", "localhost", "35.200.185.112"]
+        strip_path: false
+        plugins:
+          - name: external-auth
+            config:
+              url: http://auth-service:8010/api/auth/verify
+              connect_timeout: 5000
+              send_timeout: 5000
+              read_timeout: 5000
+
+
+  - name: user_service
+    url: http://172.18.0.17:8000
+    routes:
+      - name: websites-route
+        paths: ["/websites"]
+        hosts: ["mikr.belai.in", "localhost", "35.200.185.112"]
+        strip_path: false
+        plugins:
+          - name: external-auth
+            config:
+              url: http://auth-service:8010/api/auth/verify
+              connect_timeout: 5000
+              send_timeout: 5000
+              read_timeout: 5000
+
+
+# ---------------------------------------------------------------------
+# GLOBAL PLUGINS
+# ---------------------------------------------------------------------
+plugins:
+  # ✅ Rate limiting
+  - name: rate-limiting
+    config:
+      minute: 7200  # ~120 req/sec
+      policy: local
+
+  # ✅ Security headers
+  - name: response-transformer
+    config:
+      add:
+        headers:
+          - "X-Content-Type-Options:nosniff"
+          - "X-Frame-Options:DENY"
+          - "X-XSS-Protection:1; mode=block"
+          - "Strict-Transport-Security:max-age=31536000; includeSubDomains; preload"
+          - "Referrer-Policy:strict-origin-when-cross-origin"
+          - "Clear-Site-Data:cache, cookies, storage"
+
+  # ✅ CORS (replace allowed_origins as needed)
+  - name: cors
+    config:
+      origins:
+        - "https://mikr.belai.in"
+        - "https://192.168.1.40"
+      methods:
+        - GET
+        - POST
+        - OPTIONS
+      headers:
+        - Content-Type
+        - Authorization
+      credentials: true
+      max_age: 3600

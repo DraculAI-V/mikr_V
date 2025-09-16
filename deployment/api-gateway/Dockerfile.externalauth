@@ -1,0 +1,25 @@
+FROM kong:3.6.0
+
+# Install required tools using apt (because base image is Debian-based)
+USER root
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      git \
+      luarocks \
+      gcc \
+      g++ \
+      make \
+      libpcre3-dev \
+      libssl-dev \
+      unzip && \
+    apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Copy plugin code into the image
+COPY ./kong/kong-external-auth /usr/local/share/lua/5.1/kong/plugins/external-auth
+
+# Move to plugin directory and install
+WORKDIR /usr/local/share/lua/5.1/kong/plugins/external-auth
+RUN luarocks make external-auth-0.1-2.rockspec
+
+# Revert back to Kong user
+USER kong

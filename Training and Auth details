@@ -1,0 +1,30 @@
+SM --> MIKR Auth Mechanism
+
+SM --> Calls Callback URL with Auth Code
+MIKR --> Calls Token URL with Auth Code to get Tokens
+	 It saves Tokens and redirects to Frontend (dashboard)
+
+MIKR also maintains USERS database for user logged in for saving questions asked
+and also saves tokens for displaying number of Active Users 
+
+MIKR --> Provides a logout endpoint for token deletion 
+If users logs out from MIKR or SM, tokens will be deleted from MIKR Backend and Frontend both
+
+We will be providing you with two endpoints
+1. Callback
+2. Logout
+
+------------------------------------------------------------------------------------------------------
+
+ADMIN PAGE 
+--> Displays list of Documents, which has been used for training of models
+--> Can delete trained Document if user wants
+
+TRAIN --->
+Training Method --> SM users uploads pdfs anytime, that should be trained
+POLLING METHOD will be used for training of Documents, will be Polled at Midnight
+
+
+RETRAIN --> When New Models come, IT will get trained will all documents available
+DETRAIN --> When user deletes a pdf file, That pdf will be detrained
+
