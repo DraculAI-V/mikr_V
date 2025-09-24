@@ -1,0 +1,14 @@
+[
+    {
+        "label" : "Viewers",
+        "Value" : 70
+    },
+    {
+        "label" : "Editors",
+        "Value" : 20
+    },
+    {
+        "label" : "Admins",
+        "Value" : 10
+    }
+]

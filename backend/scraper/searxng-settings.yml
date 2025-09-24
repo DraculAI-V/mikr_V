@@ -1,0 +1,23 @@
+# SearxNG settings.yml (proxy support example)
+
+server:
+  port: 8080
+  bind_address: 0.0.0.0
+     secret_key: "123456"
+# outgoing:
+#   # Use a pool of proxies for all outgoing requests
+#   proxies:
+#     all:
+#       - socks5://user:password@proxy1.example.com:1080
+#       - http://proxy2.example.com:8080
+      # Add more proxies as needed
+
+# Optional: restrict which search engines SearxNG uses
+# engines:
+#   - name: "bing"
+#   - name: "duckduckgo"
+#   - name: "brave"
+#   - name: "yahoo"
+#   - name: "google"  # (if you want, but beware of blocks)
+
+# Other SearxNG settings can go here (see official docs) 

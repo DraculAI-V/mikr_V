@@ -30,7 +30,12 @@ Update Document Status API (PUT)→ https://ntcpwcit.in/sagarmanthan/api/update-
 }
  
 Download Document API (GET)→ https://ntcpwcit.in/sagarmanthan/api/download-document
- 
+
+SM_GET_TOKENS_URL="https://"
+SM_VERIFY_TOKEN_URL = "https://ntcpwcit.in/sagarmanthan/api/verify-api-token"
+SM_REFRESH_TOKEN_URL = "https://ntcpwcit.in/sagarmanthan/api/refresh-token"
+
+
  
  {
     "data": [

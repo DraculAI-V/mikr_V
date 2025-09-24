@@ -19,10 +19,21 @@ const adminNavbar = ({ userName = "User", designation = "Designation" }) => {
                 }}
             >
                 {/* Centered Title */}
-                <Typography variant="h6" sx={{ flexGrow: 1, textAlign: "center"}}>
+                <Typography
+                    variant="h6"
+                    sx={{
+                        flexGrow: 1,
+                        textAlign: "center",
+                        fontWeight: "bold", // Makes text fully bold
+                        color: "transparent",
+                        background: "linear-gradient(90deg, #0AA993, #005F73)", // Sea green gradient
+                        WebkitBackgroundClip: "text",
+                        WebkitTextFillColor: "transparent",
+                    }}
+                >
                     Maritime Interactive Knowledge Repository
                 </Typography>
-                
+
                 {/* User Info at the Right End */}
                 <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                     {/* Circular Avatar Box */}

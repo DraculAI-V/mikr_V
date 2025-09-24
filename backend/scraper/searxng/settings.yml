@@ -1,0 +1,48 @@
+# see https://docs.searxng.org/admin/settings/settings.html#settings-use-default-settings
+# Enable default settings and override specific configurations
+use_default_settings: true
+
+server:
+  # Secret key for cryptographic operations; change this to a secure value
+  secret_key: "1072bfbff2b0d0987c39d952813da87a816fb52ba66dcd5219de4b032f1c9d39"
+  
+  # Bind address for the server
+  bind_address: "0.0.0.0"
+  
+  # Port for the server
+  port: 8080
+  
+  # Allowed hosts to prevent HTTP Host header attacks
+  allowed_hosts:
+    - "localhost"
+    - "127.0.0.1"
+    - "::1"
+  
+  # Enable or disable the rate limiter
+  limiter: false
+  
+  # Enable or disable the image proxy
+  image_proxy: true
+
+# Redis configuration for caching and other purposes
+# redis:
+#   url: redis://redis:6379/0
+
+
+# Search settings
+search:
+  # Enable or disable safe search
+  safe_search: 2
+  
+  # Autocomplete provider
+  autocomplete: "duckduckgo"
+  
+  # Output formats for search results
+  formats:
+    - "json"
+    - "html"
+
+# User interface settings
+ui:
+  # Enable or disable the dark mode
+  dark_mode: false

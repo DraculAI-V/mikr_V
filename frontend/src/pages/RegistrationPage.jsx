@@ -1,4 +1,4 @@
-import React , {useState} from "react";
+import React, { useState } from "react";
 import {
     Box,
     TextField,
@@ -13,20 +13,21 @@ import {
     IconButton,
     Slide
 } from "@mui/material";
-import {Link as routerLink} from "react-router-dom"
+import { Link as routerLink } from "react-router-dom"
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import tree from "../assets/images/knwledgetree.png";
 import { useDispatch, useSelector } from "react-redux";
 import { registerStart, registerSuccess, registerFailure } from "../redux/registrationSlice";
-import { handleRegistration } from "../api/authentication";
+import { handleRegistration } from "../apiServices/authentication";
 import RegistrationDialog from "../features/dialogBoxes/registrationDialog"
+import VisibilityIcon from "@mui/icons-material/Visibility";
 
 
 const RegistrationPage = () => {
 
     const dispatch = useDispatch();
-    const { userDetails , loading, error, success } = useSelector((state) => state.registration);
+    const { userDetails, loading, error, success } = useSelector((state) => state.registration);
     const [dialogOpen, setDialogOpen] = useState(false);
     const [formData, setFormData] = useState({
         "fullname": "",
@@ -43,7 +44,7 @@ const RegistrationPage = () => {
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
     const handleChange = (e) => {
-        console.log("formData",formData)
+        console.log("formData", formData)
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
@@ -105,6 +106,19 @@ const RegistrationPage = () => {
                         Fill in your details, submit your request, and wait for admin approval.
                     </Typography>
                 </Box>
+                {success && (
+                    <Typography
+                        variant="body1"
+                        sx={{
+                            mb: 2,
+                            color: "green",
+                            textAlign: "center",
+                            fontWeight: "bold",
+                        }}
+                    >
+                        Registration successful! You can now log in.
+                    </Typography>
+                )}
 
                 {/* Form Container */}
                 <Box
@@ -148,7 +162,7 @@ const RegistrationPage = () => {
                             endAdornment: (
                                 <InputAdornment position="end">
                                     <IconButton onClick={() => setShowPassword(!showPassword)}>
-                                        <VisibilityOffIcon />
+                                        {showPassword ? <VisibilityIcon /> : <VisibilityOffIcon />}
                                     </IconButton>
                                 </InputAdornment>
                             ),
@@ -169,7 +183,7 @@ const RegistrationPage = () => {
                             endAdornment: (
                                 <InputAdornment position="end">
                                     <IconButton onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
-                                        <VisibilityOffIcon />
+                                        {showPassword ? <VisibilityIcon /> : <VisibilityOffIcon />}
                                     </IconButton>
                                 </InputAdornment>
                             ),
@@ -212,13 +226,28 @@ const RegistrationPage = () => {
                     {/* Login Link */}
                     <Typography variant="body2" sx={{ mt: 2, textAlign: "center" }}>
                         Already have an account? <Link component={routerLink}
-                            to="/" underline="hover" color="primary">Login Here</Link>
+                            // to="/" underline="hover" color="primary">Login Here</Link>
+                            to="/dashboard" underline="hover" color="primary">Login Here</Link>
+
                     </Typography>
                 </Box>
-            </Box>
+                {/* Terms & Privacy */}
+                <Box width={{ xs: "90%", md: 400 }} textAlign="center">
+                    <Typography variant="body2" color="textSecondary">
+                        By signing in, you accept the{" "}
+                        <Link href="#" underline="hover">
+                            Terms & Services
+                        </Link>{" "}
+                        and acknowledge our{" "}
+                        <Link href="#" underline="hover">
+                            Privacy Policy
+                        </Link>
+                    </Typography>
+                </Box>
+            </Box >
 
             {/* Right Section (Image & Info) */}
-            <Box
+            < Box
                 sx={{
                     display: { xs: "none", md: "flex" },
                     flexDirection: "column",
@@ -233,7 +262,7 @@ const RegistrationPage = () => {
                 }}
             >
                 {/* Text Section */}
-                <Box
+                < Box
                     sx={{
                         flexGrow: 1,
                         display: "flex",
@@ -252,20 +281,20 @@ const RegistrationPage = () => {
                     <Typography variant="body1" sx={{ mt: 1, opacity: 0.8 }}>
                         Get Access to AI-Powered Document Insights & Search
                     </Typography>
-                </Box>
+                </Box >
 
                 {/* Image Section */}
-                <Box
+                < Box
                     component="img"
                     src={tree}
                     alt="Element"
                     sx={{ width: "60%", maxWidth: "50em", objectFit: "contain" }}
                 />
-            </Box>
+            </Box >
             <Slide in={dialogOpen} direction="down" mountOnEnter unmountOnExit>
                 <RegistrationDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />
             </Slide>
-        </Box>
+        </Box >
     );
 };
 

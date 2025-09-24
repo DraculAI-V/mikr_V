@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+aiohttp
+beautifulsoup4
+lxml
+readability-lxml
+scrapy 
+pydantic-settings

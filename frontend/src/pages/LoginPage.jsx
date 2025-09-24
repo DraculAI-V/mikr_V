@@ -1,16 +1,16 @@
-import React , {useState} from "react";
+import React, { useState } from "react";
 import { Box, TextField, Button, Typography, Checkbox, FormControlLabel, IconButton } from "@mui/material";
 import { Link } from "react-router-dom";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import CheckBoxIcon from "@mui/icons-material/CheckBox";
 import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
-import tree from "../assets/images/knwledgetree.png"
+import tree from "../assets/images/1031 1.png"
 import { useDispatch, useSelector } from "react-redux";
 import { loginSuccess } from "../redux/authSlice";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { updateCredentials } from "../redux/authSlice";
-import { handleLogin } from "../api/authentication";
+import { handleLogin } from "../apiServices/authentication";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 
 const LoginPage = () => {
@@ -18,12 +18,12 @@ const LoginPage = () => {
     const navigate = useNavigate();
     const storedEmail = useSelector((state) => state.auth.email); // Get stored email
 
-    
+
 
     const { email, password, rememberMe, error } = useSelector((state) => state.auth);
 
     const [showPassword, setShowPassword] = React.useState(false);
-   
+
 
     return (
         <Box
@@ -77,13 +77,55 @@ const LoginPage = () => {
 
                 {/* Input Fields */}
                 <Box display="flex" flexDirection="column" alignItems="center" gap={2}>
-                    <TextField
+                    {/* <TextField
                         fullWidth
                         variant="outlined"
                         placeholder="Email"
                         value={storedEmail ? storedEmail : email}
                         onChange={(e) => dispatch(updateCredentials({ email: e.target.value, password, rememberMe }))}
                         type="email"
+                        sx={{ width: { xs: "90%", md: 400 } }}
+                    /> */}
+                    {/* <Box display="flex" alignItems="center" width={{ xs: "90%", md: 400 }}>
+                        <TextField
+                            fullWidth
+                            variant="outlined"
+                            placeholder="Password"
+                            type={showPassword ? "text" : "password"}
+                            value={password}
+                            onChange={(e) => dispatch(updateCredentials({ email, password: e.target.value, rememberMe }))}
+                            InputProps={{
+                                endAdornment: (
+                                    <IconButton onClick={() => setShowPassword(!showPassword)}>
+                                        {showPassword ? <VisibilityIcon /> : <VisibilityOffIcon />}
+                                    </IconButton>
+                                ),
+                            }}
+                        />
+                    </Box> */}
+
+
+
+                </Box>
+
+                {/* Login Button */}
+                <Box
+                    component="form"
+                    onSubmit={(e) => {
+                        e.preventDefault(); // Prevent full page reload
+                        handleLogin(dispatch, email, password, rememberMe, navigate); // Trigger login on Enter
+                    }}
+                    display="flex"
+                    flexDirection="column"
+                    alignItems="center"
+                    gap={1}>
+                    <TextField
+                        fullWidth
+                        variant="outlined"
+                        placeholder="Email"
+                        value={storedEmail ? storedEmail : email}
+                        onChange={(e) => dispatch(updateCredentials({ email: e.target.value, password, rememberMe }))}
+                        type="text"
                         sx={{ width: { xs: "90%", md: 400 } }}
                     />
                     <Box display="flex" alignItems="center" width={{ xs: "90%", md: 400 }}>
@@ -103,7 +145,6 @@ const LoginPage = () => {
                             }}
                         />
                     </Box>
-
                     {/* Remember Me & Forgot Password */}
                     <Box display="flex" justifyContent="space-between" width={{ xs: "90%", md: 400 }}>
                         <FormControlLabel
@@ -127,12 +168,10 @@ const LoginPage = () => {
                         </Link>
                     </Box>
 
-                </Box>
-
-                {/* Login Button */}
-                <Box display="flex" flexDirection="column" alignItems="center" gap={1}>
                     <Button
-                        onClick={() => handleLogin(dispatch, email, password, rememberMe, navigate)}
+                        type="submit" // Important for Enter key to work!
+
+                        // onClick={() => handleLogin(dispatch, email, password, rememberMe, navigate)}
                         variant="contained"
                         sx={{
                             width: { xs: "90%", md: 400 },
@@ -146,9 +185,9 @@ const LoginPage = () => {
                     </Button>
                     <Typography variant="body2">
                         New here?{" "}
-                        <Link  sx={{ color: "#005F73", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
-                        component={Link}
-                        to="/RegistrationPage">
+                        <Link sx={{ color: "#005F73", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
+                            component={Link}
+                            to="/RegistrationPage">
                             Register Now!
                         </Link>
                     </Typography>

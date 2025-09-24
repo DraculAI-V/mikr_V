@@ -1,5 +1,4 @@
 #version: "3.8"
-services:
   # nginx:
   #   image: mynginx:v1
   #   ports:
@@ -13,10 +12,11 @@ services:
 #      app_network:
 #        ipv4_address: 172.18.0.20
 
+services:
   kong:
     image: kong-with-external-auth
     build:
-      context: ../../../api-gateway/
+      context: ./api-gateway/
       dockerfile: Dockerfile.externalauth
     ports:
       - "8000:8000"  # Kong Proxy
@@ -28,17 +28,12 @@ services:
       KONG_ADMIN_LISTEN: "0.0.0.0:8001"
       KONG_LOG_LEVEL: debug
     volumes:
-      - ../../../api-gateway/config/kong.yml:/kong/kong.yml
-      - ../../../api-gateway/kong/kong-external-auth/src:/usr/local/share/lua/5.1/kong/plugins/external-auth
+      - ./api-gateway/config/kong.yml:/kong/kong.yml
+      - ./api-gateway/kong/kong-external-auth/src:/usr/local/share/lua/5.1/kong/plugins/external-auth
     platform: linux/amd64
     networks:
-      - ai-voice-network
-    depends_on:
-      backend:
-        condition: service_started
-      auth-service:
-        condition: service_started
-
+      app_network:
+        ipv4_address: 172.18.0.20
 
   mongodb:
     image: mongo:latest
@@ -53,8 +48,6 @@ services:
     volumes:
       - ./mikr_volume_mount/database/mongodb:/data/db
       - ./mikr_volume_mount/database/mongod.conf:/etc/mongod.conf
-    expose:
-      - "8900"
     networks:
       app_network:
         ipv4_address: 172.18.0.10
@@ -63,17 +56,18 @@ services:
     image: user_service:mikr_v0.0.0
     container_name: user
     build:
-      context: ../backend
-      dockerfile: ../deployment/docker/Dockerfile.user
+      context: ../backend/user
+      dockerfile: Dockerfile
     ports:
       - "8200:8200"
-    expose:
-      - "8200"
     env_file:
       - envs/user.env
     volumes:
-        - ./mikr_volume_mount/database/ssl:/etc/ssl/mongo
-        - ./mikr_volume_mount/chatbot_mount/pdfs:/app/data/pdfs
+        # - ../backend/user:/app/
+        - ../deployment/mikr_volume_mount/database/ssl:/etc/ssl/mongo
+        - ../deployment/mikr_volume_mount/chatbot_mount/pdfs:/app/data/pdfs
+    depends_on:
+      - mongodb
     networks:
       app_network:
         ipv4_address: 172.18.0.16
@@ -84,24 +78,27 @@ services:
     image: auth_service:mikr_v0.0.0
     container_name: auth
     # network_mode: "host"
-
     build:
-      context: ../backend
-      dockerfile: ../deployment/docker/Dockerfile.auth
+      context: ../backend/auth
+      dockerfile: Dockerfile
     ports:
       - "8500:8500"
     env_file:
       - envs/auth.env
     volumes:
-      - ./mikr_volume_mount/database/ssl:/etc/ssl/mongo
-      # - ../backend/logs/auth_logs:/app/backend/logs/auth_logs
+      # - ./mikr_volume_mount/database/ssl:/etc/ssl/mongo
+      - ../backend/auth:/app/
+    depends_on:
+      - mongodb
     networks:
       app_network:
         ipv4_address: 172.18.0.11
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
         # ipv4_address: 172.19.0.11
 
   chatbot_service:
-    image: chatbot_service:mikr_v0.0
+    image: chatbot_service:mikr_v0.0.0
     #image: chatbot:latest
     container_name: chatbot
     #network_mode: "host"
@@ -115,14 +112,13 @@ services:
               capabilities: [gpu]
                 # runtime: nvidia
     build:
-      context: ../backend
-      dockerfile: ../deployment/docker/Dockerfile.chatbot
+      context: ../backend/chatbot
+      dockerfile: Dockerfile
     environment:
       - NVIDIA_VISIBLE_DEVICES=0
       - PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
       - VLLM_GPU_MEMORY_UTILIZATION=0.95 
     volumes:
-     # - ./envs/chatbotdev.env:/app/chatbot.env
       - ./mikr_volume_mount/chatbot_mount:/app/chatbot_mount
     ports:
       #- "33129:33129"
@@ -137,19 +133,38 @@ services:
 
 
   scraper_backend:
-    image: v4-scraper-backend:latest
-#    build: 
-#      context: ../backend
-#      dockerfile: ../deployment/docker/Dockerfile.scraper
+    image: v4-scraper-backend:mikr_v0.0.0
+    build: 
+      context: ../backend/scraper
+      dockerfile: Dockerfile
     container_name: scraper-backend
- #   ports:
- #     - "8100:8000"
+    ports:
+      - "8009:8009"
+    env_file:
+      - envs/scraper.env
+    volumes:
+      - ./mikr_volume_mount/results:/app/results
     restart: unless-stopped 
-    environment:
-      - PYTHONUNBUFFERED=1
     networks:
       app_network:
         ipv4_address: 172.18.0.17
+
+  logging_service:
+    image: logging_service:mikr_v0.0.0
+    container_name: logging
+    build:
+      context: ../backend/logging
+      dockerfile: Dockerfile
+    ports:
+      - "8800:8800"
+    env_file:
+      - envs/logging.env
+    volumes:
+      # - ../backend/logs/auth_logs:/app/backend/logs/auth_logs
+      - ./mikr_volume_mount/logs:/app/logs
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.14
 
   searxng:
     image: searxng/searxng:latest
@@ -164,6 +179,51 @@ services:
     networks:
       app_network:
         ipv4_address: 172.18.0.21
+
+  frontend:
+    image: mikr_frontend:mikr_v0.0.0
+    container_name: frontend
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    ports:
+      - 3000:3000
+    env_file:
+      - envs/frontend.env
+    networks:
+      app_network:
+        ipv4_address: 172.18.0.22
+
+networks:
+  app_network:
+    name: app_network
+    ipam:
+      driver: default
+      config:
+        - subnet: 172.18.0.0/16
+        # - subnet: 172.19.0.0/16
+  # alfresco_net:
+  #   external: true
+  #   name: alfresco_default
+
+
+
+  # dms_service:
+  #   image: dms_service:mikr_v0.0.0
+  #   container_name: dms
+  #   build:
+  #     context: ../backend
+  #     dockerfile: ../deployment/docker/Dockerfile.dms
+  #   ports:
+  #     - "8700:8700"
+  #   env_file:
+  #     - envs/dms.env
+  #   volumes:
+  #     - ~/Downloads:/root/Downloads
+  #   networks:
+  #     #alfresco_net: {}
+  #     app_network:
+  #       ipv4_address: 172.18.0.13
 
 #  vllm-chat:
 #    image: vllm/vllm-openai:latest
@@ -206,50 +266,6 @@ services:
 
 
 
-  dms_service:
-    image: dms_service:mikr_v0.0.0
-    container_name: dms
-    build:
-      context: ../backend
-      dockerfile: ../deployment/docker/Dockerfile.dms
-    ports:
-      - "8700:8700"
-    env_file:
-      - envs/dms.env
-    volumes:
-      - ~/Downloads:/root/Downloads
-    networks:
-      #alfresco_net: {}
-      app_network:
-        ipv4_address: 172.18.0.13
-        
-  logging_service:
-    image: logging_service:mikr_v0.0.0
-    container_name: logging
-    build:
-      context: ../backend
-      dockerfile: ../deployment/docker/Dockerfile.logging
-    ports:
-      - "8800:8800"
-    env_file:
-      - envs/logging.env
-    volumes:
-      # - ../backend/logs/auth_logs:/app/backend/logs/auth_logs
-      - ./mikr_volume_mount/logs:/app/logs
-    networks:
-      app_network:
-        ipv4_address: 172.18.0.14
         # ipv4_address: 172.19.0.14
 
 
-networks:
-  # alfresco_net:
-  #   external: true
-  #   name: alfresco_default
-  app_network:
-    name: app_network
-    ipam:
-      driver: default
-      config:
-        - subnet: 172.18.0.0/16
-        # - subnet: 172.19.0.0/16

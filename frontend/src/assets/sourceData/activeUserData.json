@@ -1,0 +1,34 @@
+[
+    {
+        "label": "Week 1",
+        "Value": 400
+    },
+    {
+        "label": "Week 2",
+        "Value": 600
+    },
+    {
+        "label": "Week 3",
+        "Value": 800
+    },
+    {
+        "label": "Week 4",
+        "Value": 600
+    },
+    {
+        "label": "Week 5",
+        "Value": 400
+    },
+    {
+        "label": "Week 6",
+        "Value": 200
+    },
+    {
+        "label": "Week 7",
+        "Value": 100
+    },
+    {
+        "label": "Week 8",
+        "Value": 300
+    }
+]

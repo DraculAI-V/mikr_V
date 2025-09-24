@@ -9,7 +9,7 @@ import upload from "../../assets/images/solar_upload-linear.png"
 import train from "../../assets/images/material-symbols-light_model-training.png"
 import docs from "../../assets/images/solar_documents-linear.png"
 import { DataGrid } from "@mui/x-data-grid";
-import { Chip, IconButton ,Menu } from "@mui/material";
+import { Chip, IconButton, Menu } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import FilterListIcon from "@mui/icons-material/FilterList";
@@ -20,6 +20,9 @@ import deleteIcon from "../../assets/images/delete-outlined.png"
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import SearchIcon from "@mui/icons-material/Search";
+import TableLoadingAnimation from "../../components/Loading/TableLoading";
+import { useDocuments , useDeleteDocument } from "../../hooks/useDocuments";
+import { setSelectedDocumentRepo } from "../../redux/documentRepositorySlice";
 import adduser from "../../assets/images/add-user.png"
 import add_r from "../../assets/images/accept_check_circle.png"
 import reject from "../../assets/images/cancel-outline-rounded.png"
@@ -32,19 +35,36 @@ import PersonIcon from "@mui/icons-material/Person"; // User Profile
 import UploadIcon from "@mui/icons-material/Upload"; // Export Details
 import { useDispatch } from "react-redux";
 import { setSelectedDocument } from "../../redux/documentswitchslice";
+import dayjs from "dayjs";
+import { useFetchMetadata } from "../../hooks/useFetchMetaData";
+
+
+
 
 
 const DocumentRepo_Training = () => {
 
 
     const dispatch = useDispatch();
-    
+
     const [selectedDate, setSelectedDate] = React.useState(null);
     const [selectedRole, setSelectedRole] = React.useState(null);
-    
+
+    const { data, isLoading } = useDocuments();
     const [selectedRows, setSelectedRows] = useState([]);
 
+    const { mutate: deleteDoc } = useDeleteDocument();
+    const fetchMetadata = useFetchMetadata(); 
 
+    const handleDeleteClick = (fileName) => {
+        console.log("going to the handleDeleteClick block")
+        deleteDoc(fileName);
+    };
+
+    const handleEditClick = (document) => {
+        dispatch(setSelectedDocument(document));
+    };
+    
     const columns = [
         { field: "Document_Name", headerName: "Document Name", flex: 1 },
         { field: "Date_Uploaded", headerName: "Date Upoaded", flex: 1 },
@@ -66,37 +86,38 @@ const DocumentRepo_Training = () => {
             renderCell: (params) => (
                 <>
                     <IconButton >
-                        <img src={edit} onClick={() => dispatch(setSelectedDocument(params.row))} />
+                        <img src={edit} onClick={() => handleEditClick(params.row.Document_Name)} />
                     </IconButton>
-                    
+
                     <IconButton >
-                        <img src={deleteIcon} />
+                        <img src={deleteIcon} onClick={() => handleDeleteClick(params.row.Document_Name)} />
                     </IconButton>
                 </>
             )
         }
     ];
 
-    const getRoleColor = (role) => {
-        switch (role) {
-            case "Trained": return "success";
-            case "Not Trained": return "warning";
-            case "Admin": return "primary";
-            default: return "default";
-        }
+    const getRoleColor = (status) => {
+        return status === "Trained" ? "success" : "warning";
     };
 
-    const rows = [
-        { id: 1, Document_Name: "Maritime Safety Report", Date_Uploaded: "01-Mar-2025", Document_Type: "PDF", Category: "Safety Regulations", Author: "Dr. Alan Hayes", Status: "Trained" },
-        { id: 2, Document_Name: "Port Efficiency Analysis", Date_Uploaded: "27-Feb-2025", Document_Type: "DOCX", Category: "Operational Studies", Author: "Emily Carter", Status: "Not Trained" },
-        { id: 3, Document_Name: "Oceanic Research Findings", Date_Uploaded: "15-Feb-2025", Document_Type: "XLSX", Category: "Marine Biology", Author: "Dr. Steven Clarke", Status: "Trained" },
-        { id: 4, Document_Name: "Cargo Logistics Handbook", Date_Uploaded: "22-Feb-2025", Document_Type: "PDF", Category: "Logistics Management", Author: "Sarah Mitchell", Status: "Not Trained" },
-        { id: 5, Document_Name: "Climate Impact Study", Date_Uploaded: "10-Feb-2025", Document_Type: "DOCX", Category: "Environmental Studies", Author: "David Reynolds", Status: "Trained" },
-        { id: 6, Document_Name: "Ship Maintenance Guide", Date_Uploaded: "18-Feb-2025", Document_Type: "PDF", Category: "Technical Manuals", Author: "John Anderson", Status: "Trained" },
-        { id: 7, Document_Name: "Maritime Trade Report", Date_Uploaded: "05-Mar-2025", Document_Type: "XLSX", Category: "Trade Analysis", Author: "Anna Robertson", Status: "Not Trained" },
-        { id: 8, Document_Name: "International Shipping Laws", Date_Uploaded: "29-Feb-2025", Document_Type: "PDF", Category: "Legal Affairs", Author: "Mark Thompson", Status: "Trained" },
-    ];
+    // Transform API data into table rows
+    const rows = data?.files?.map((file, index) => ({
+        id: index + 1,
+        Document_Name: file?.file_name,
+        Date_Uploaded: dayjs(file.uploaded_at).format("DD-MMM-YYYY"),
+        Document_Type: file?.file_type.toUpperCase(),
+        Category: file?.category || "N/A",
+        Author: file?.author || "N/A",
+        // Status: file?.status?.charAt(0).toUpperCase() + file.status.slice(1)||"N/A", // Capitalize first letter
+        Status:(file?.status && typeof file.status === 'string' && file.status.length > 0)
+        ? file.status.charAt(0).toUpperCase() + file.status.slice(1)
+        : "N/A",
+        File_URL: file?.alfresco_path,
+    })) || [];
+
     
+    if (isLoading) return <TableLoadingAnimation />;
 
     return (
         <Container
@@ -145,7 +166,7 @@ const DocumentRepo_Training = () => {
                             backgroundColor: "none",
                             color: "#000",
                             borderRadius: "16px",
-                            width: "40em", // Increased width
+                            width: "70em", // Increased width
                             "& .MuiOutlinedInput-root": {
                                 "& fieldset": { borderColor: "#333" },
                                 "&:hover fieldset": { borderColor: "#555" },
@@ -156,7 +177,7 @@ const DocumentRepo_Training = () => {
                     />
 
                     {/* Date Picker */}
-                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                    {/* <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <DatePicker
                             value={selectedDate}
                             onChange={(newValue) => setSelectedDate(newValue)}
@@ -173,10 +194,10 @@ const DocumentRepo_Training = () => {
                                 svg: { color: "#000" },
                             }}
                         />
-                    </LocalizationProvider>
+                    </LocalizationProvider> */}
 
                     {/* Role Dropdown */}
-                    <TextField
+                    {/* <TextField
                         select
                         value={selectedRole}
                         onChange={(e) => setSelectedRole(e.target.value)}
@@ -197,7 +218,7 @@ const DocumentRepo_Training = () => {
                         <MenuItem value="Viewer">Viewer</MenuItem>
                         <MenuItem value="Editor">Editor</MenuItem>
                         <MenuItem value="Admin">Admin</MenuItem>
-                    </TextField>
+                    </TextField> */}
 
                     {/* Add Filter Button */}
                     <Button
@@ -222,18 +243,21 @@ const DocumentRepo_Training = () => {
                             color: "#fff",
                             borderRadius: "8px",
                             textTransform: "none",
-                            "&:hover": { backgroundColor: "#0056b3" },
+                            "&:hover": { backgroundColor: "#009688" },
                             marginLeft: "auto",
                         }}
                     >
                         Upload Documents
+
                     </Button>
                 </Box>
-               
-                
-                <DataGrid rows={rows} columns={columns} pageSize={5} checkboxSelection onRowSelectionModelChange={(newSelection) => setSelectedRows(newSelection)}/>
+
+
+                <DataGrid rows={rows} columns={columns} pageSize={5} checkboxSelection pageSizeOptions={[10]} paginationMode="server" 
+                onRowSelectionModelChange={(newSelection) => setSelectedRows(newSelection)} 
+                />
                 <Box>
-                <Button
+                    <Button
                         variant="contained"
                         endIcon={<img src={train} />}
                         sx={{
@@ -241,11 +265,12 @@ const DocumentRepo_Training = () => {
                             color: "#fff",
                             borderRadius: "8px",
                             textTransform: "none",
-                            "&:hover": { backgroundColor: "#0056b3" },
-                            m:2,
+                            "&:hover": { backgroundColor: "#009688" },
+                            m: 2,
                         }}
                     >
                         Train all documents
+                        
                     </Button>
                 </Box>
             </div>

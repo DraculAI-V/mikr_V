@@ -1,7 +1,9 @@
 # Start all services
 up:
-	docker compose up
+	docker compose up -d
 
+build:
+	docker compose up --build
 # Stop all services
 down:
 	docker compose down
@@ -16,12 +18,12 @@ logs:
 	docker compose logs -f
 
 # Build chatbot-base-image only if necessary
-chatbot-base-image: docker/Dockerfile.chatbotbase ../backend/requirements/chatbot.txt
-	docker build -t chatbot-base-image -f docker/Dockerfile.chatbotbase ..
-	touch chatbot-base-image 
+# chatbot-base-image: docker/Dockerfile.chatbotbase ../backend/requirements/chatbot.txt
+# 	docker build -t chatbot-base-image -f docker/Dockerfile.chatbotbase ..
+# 	touch chatbot-base-image 
 # Build all images without using cache
-build: chatbot-base-image
-	docker compose build
+# build: chatbot-base-image
+# 	docker compose build
 
 # Show running services
 ps:

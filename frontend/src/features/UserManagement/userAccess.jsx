@@ -22,9 +22,11 @@ import reject from "../../assets/images/cancel-outline-rounded.png"
 import hold from "../../assets/images/minus-outline.png"
 import RemoveCircleOutlinedIcon from '@mui/icons-material/RemoveCircleOutlined';
 import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
+import AddUserModal from "../Modals/AddUser";
 
 const UserAccess = () => {
 
+    const [openModal, setOpenModal] = useState(false);
     const [selectedDate, setSelectedDate] = React.useState(null);
     const [selectedRole, setSelectedRole] = React.useState(null);
 
@@ -74,6 +76,8 @@ const UserAccess = () => {
         { id: 1, name: "Jane Smith", email: "janesmith@example.com", requestedDate: "14-Feb-2025", organization: "Policy Department", designation: "Policy Advisor", requestedRole: "Viewer" },
         { id: 2, name: "John Doe", email: "johndoe@example.com", requestedDate: "12-Feb-2025", organization: "Maritime Research Dept.", designation: "Senior Analyst", requestedRole: "Editor" },
         { id: 3, name: "Alex Carter", email: "alexcarter@example.com", requestedDate: "15-Feb-2025", organization: "Oceanic Studies Bureau", designation: "Research Associate", requestedRole: "Admin" },
+        { id: 4, name: "Alex Carter", email: "alexcarter@example.com", requestedDate: "15-Feb-2025", organization: "Oceanic Studies Bureau", designation: "Research Associate", requestedRole: "Admin" },
+        
     ];
 
     const filteredRows = rows.filter((row) =>
@@ -204,12 +208,13 @@ const UserAccess = () => {
                     <Button
                         variant="contained"
                         endIcon={<img src={adduser} />}
+                        onClick={() => setOpenModal(true)}
                         sx={{
                             backgroundColor: "#005F73",
                             color: "#fff",
                             borderRadius: "8px",
                             textTransform: "none",
-                            "&:hover": { backgroundColor: "#0056b3" },
+                            "&:hover": { backgroundColor: "#009688" },
                             marginLeft: "auto",
                         }}
                     >
@@ -267,8 +272,11 @@ const UserAccess = () => {
                     </Button>
                 </Box>
 
-                <DataGrid rows={filteredRows} columns={columns} pageSize={5} checkboxSelection onRowSelectionModelChange={(newSelection) => setSelectedRows(newSelection)}/>
+                <DataGrid rows={filteredRows} columns={columns} pageSize={5} 
+                checkboxSelection pageSizeOptions={[10]} paginationMode="server" 
+                onRowSelectionModelChange={(newSelection) => setSelectedRows(newSelection)}/>
             </div>
+            <AddUserModal open={openModal} handleClose={() => setOpenModal(false)} />
         </Container>
     );
 };

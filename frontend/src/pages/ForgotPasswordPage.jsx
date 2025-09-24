@@ -1,4 +1,4 @@
-import React, { useState , useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Box, TextField, Button, Typography, Checkbox, FormControlLabel, FormControl, InputLabel, MenuItem, Select, } from "@mui/material";
 import tree from "../assets/images/knwledgetree.png"
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
@@ -10,12 +10,12 @@ import {
     resetPassword,
     resetState
 } from "../redux/forgotPasswordSlice";
-import { requestResetTokenAsync, resetPasswordAsync } from "../api/resetPassword"; 
+import { requestResetTokenAsync, resetPasswordAsync } from "../apiServices/resetPassword";
 
 
 const ForgotPasswordPage = () => {
 
-    
+
     const securityQuestions = [
         "What is your mother's maiden name?",
         "What was the name of your first pet?",
@@ -30,7 +30,7 @@ const ForgotPasswordPage = () => {
     const { token, step, loading, error } = useSelector((state) => state.forgotPassword);
 
     useEffect(() => {
-        dispatch(resetState()); 
+        dispatch(resetState());
     }, [dispatch]);
 
     useEffect(() => {
@@ -40,7 +40,9 @@ const ForgotPasswordPage = () => {
             }, 1000);
 
             setTimeout(() => {
-                navigate("/");
+                // navigate("/");
+                navigate("/dashboard");
+
             }, 5000); // Navigate after 5 seconds
 
             return () => clearInterval(interval);
@@ -52,7 +54,7 @@ const ForgotPasswordPage = () => {
     const [question, setQuestion] = useState("");
     const [answer, setAnswer] = useState("");
     const [newPassword, setNewPassword] = useState("");
-    
+
     const [countdown, setCountdown] = useState(5);
     const [confirmPassword, setConfirmPassword] = useState("");
 
@@ -70,7 +72,7 @@ const ForgotPasswordPage = () => {
     };
 
     return (
-        
+
         <Box
             sx={{
                 display: "grid",
@@ -142,14 +144,14 @@ const ForgotPasswordPage = () => {
                         <FormControl fullWidth size="small">
                             <InputLabel>Select your Security question</InputLabel>
                             <Select IconComponent={ArrowDropDownIcon} label="Select your Designation"
-                            value={question}
-                            onChange={(e) => setQuestion(e.target.value)}
+                                value={question}
+                                onChange={(e) => setQuestion(e.target.value)}
                             >
                                 {securityQuestions.map((question, index) => (
-                                                                <MenuItem key={index} value={question}>
-                                                                    {question}
-                                                                </MenuItem>
-                                                        ))}
+                                    <MenuItem key={index} value={question}>
+                                        {question}
+                                    </MenuItem>
+                                ))}
                             </Select>
                         </FormControl>
                         <TextField
@@ -178,7 +180,7 @@ const ForgotPasswordPage = () => {
                         <TextField label="New Password" type="password" variant="outlined"
                             fullWidth size="small" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
                         <TextField label="Confirm Password" variant="outlined"
-                            fullWidth size="small"type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}/>
+                            fullWidth size="small" type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
                         {/* <Button variant="contained" onClick={handleResetPassword} disabled={loading}>
                             {loading ? "Resetting..." : "Reset Password"}
                         </Button> */}
@@ -196,9 +198,9 @@ const ForgotPasswordPage = () => {
 
                 }
                 {step === 3 &&
-                <Typography variant="h6" textAlign="center">
-                    Redirecting to login in {countdown} seconds...
-                </Typography>
+                    <Typography variant="h6" textAlign="center">
+                        Redirecting to login in {countdown} seconds...
+                    </Typography>
                 }
 
                 {error && <Typography color="error">{error}</Typography>}

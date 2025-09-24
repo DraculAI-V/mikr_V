@@ -21,6 +21,7 @@ class ErrorBoundary extends React.Component {
             return (
                 <div style={styles.container}>
                     <Lottie animationData={errorAnimation} style={styles.animation} />
+                    <p style={styles.text}></p>
                 </div>
             );
         }
@@ -34,25 +35,30 @@ const styles = {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        height: "100%",
+        height: "100vh", // Full viewport height
         padding: "20px",
         textAlign: "center",
+        boxSizing: "border-box",
     },
     animation: {
-        width: "50%", // Default size for larger screens
-        maxWidth: "300px", // Ensures it doesn't get too big
+        width: "60%", // Default size for larger screens (increase size)
+        maxWidth: "500px", // Maximum width of the animation
     },
     text: {
         fontSize: "1.5rem",
-        marginTop: "10px",
+        marginTop: "20px",
+        color: "#333",
     },
 };
 
-// ✅ RESPONSIVE MEDIA QUERY
+// Responsive Styles using inline `@media` query through `@media (max-width: 600px)`
 const responsiveStyles = `
     @media (max-width: 600px) {
         .error-text { font-size: 1.2rem; } 
-        .error-animation { width: 80%; } 
+        .error-animation { width: 80%; max-width: 300px; } 
+    }
+    @media (max-width: 1024px) {
+        .error-animation { width: 50%; max-width: 400px; } 
     }
 `;
 

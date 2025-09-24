@@ -2,7 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
     isCollapsed: false, // Tracks sidebar collapse state
-    adminselectedItem: "UploadDocument", // Default selected page for admin
+    adminselectedItem: "dashboard", // Default selected page for admin
 };
 
 const adminSidebarSlice = createSlice({

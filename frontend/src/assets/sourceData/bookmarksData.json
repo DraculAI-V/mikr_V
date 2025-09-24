@@ -1,0 +1,104 @@
+{
+  "collections": [
+    {
+      "name": "Maritime Search & Rescue",
+      "bookmarks": [
+        {
+          "title": "Introduction to Maritime Search and Rescue Operations",
+          "paragraph": "An overview of the key principles and techniques involved in maritime search and rescue (SAR) operations, focusing on coordination, technology, and safety protocols.",
+          "date": "5th April 2025"
+        },
+        {
+          "title": "Using Drones in Maritime Search",
+          "paragraph": "How drones are revolutionizing maritime search and rescue missions, providing faster response times and more accurate search patterns.",
+          "date": "1st April 2025"
+        },
+        {
+          "title": "The Role of Satellites in Maritime Search Operations",
+          "paragraph": "Understanding the importance of satellite technology in enhancing maritime search efforts, including real-time tracking and communication.",
+          "date": "20th March 2025"
+        },
+        {
+          "title": "Training for Maritime SAR Teams",
+          "paragraph": "A guide to the essential training programs and certifications for maritime search and rescue personnel, ensuring they are prepared for various emergency scenarios.",
+          "date": "12th March 2025"
+        }
+      ]
+    },
+    {
+      "name": "Sea Ports & Logistics",
+      "bookmarks": [
+        {
+          "title": "The Future of Global Sea Ports",
+          "paragraph": "An in-depth look at how technology, automation, and sustainability are shaping the future of sea ports worldwide.",
+          "date": "3rd April 2025"
+        },
+        {
+          "title": "Top 10 Busiest Ports in the World",
+          "paragraph": "Explore the largest and most important sea ports across the globe, handling the majority of international trade and shipping.",
+          "date": "25th March 2025"
+        },
+        {
+          "title": "Sustainability in Port Operations",
+          "paragraph": "How modern sea ports are adopting green practices to reduce their environmental impact, focusing on energy efficiency, waste management, and eco-friendly shipping.",
+          "date": "18th March 2025"
+        },
+        {
+          "title": "The Role of Sea Ports in Supply Chain Management",
+          "paragraph": "A deep dive into the critical role sea ports play in global supply chains, including logistics, transportation, and trade facilitation.",
+          "date": "10th March 2025"
+        }
+      ]
+    },
+    {
+      "name": "Maritime Security & Safety",
+      "bookmarks": [
+        {
+          "title": "Cybersecurity in Maritime Operations",
+          "paragraph": "How the maritime industry is tackling cybersecurity challenges to protect ships, ports, and logistics systems from cyber threats.",
+          "date": "1st April 2025"
+        },
+        {
+          "title": "Piracy and Maritime Security: Global Challenges",
+          "paragraph": "A comprehensive guide to the ongoing issue of piracy in international waters and the security measures taken by authorities and shipping companies.",
+          "date": "15th March 2025"
+        },
+        {
+          "title": "Maritime Safety: Best Practices for Ship Navigation",
+          "paragraph": "Essential safety protocols and best practices for navigating ships in various conditions, including weather, traffic, and emergencies.",
+          "date": "10th March 2025"
+        },
+        {
+          "title": "Regulations Governing Maritime Security",
+          "paragraph": "An overview of international regulations and standards for maritime safety and security, including SOLAS and ISPS codes.",
+          "date": "5th March 2025"
+        }
+      ]
+    },
+    {
+      "name": "Port Infrastructure & Development",
+      "bookmarks": [
+        {
+          "title": "Modernizing Port Infrastructure",
+          "paragraph": "A look at the latest trends and innovations in port infrastructure, focusing on automation, digitization, and modernization efforts worldwide.",
+          "date": "3rd April 2025"
+        },
+        {
+          "title": "The Role of Port Authorities in Economic Development",
+          "paragraph": "How port authorities contribute to regional economic growth, creating jobs and boosting trade through infrastructure development and investment.",
+          "date": "18th March 2025"
+        },
+        {
+          "title": "Designing Sustainable Port Cities",
+          "paragraph": "Exploring the concept of sustainable port cities and the integration of eco-friendly urban planning with port operations.",
+          "date": "10th March 2025"
+        },
+        {
+          "title": "The Impact of Climate Change on Ports",
+          "paragraph": "Understanding how rising sea levels, extreme weather, and other climate change factors are influencing port operations and infrastructure planning.",
+          "date": "25th February 2025"
+        }
+      ]
+    }
+  ]
+}

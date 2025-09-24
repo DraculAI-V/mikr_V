@@ -28,3 +28,19 @@ POLLING METHOD will be used for training of Documents, will be Polled at Midnigh
 RETRAIN --> When New Models come, IT will get trained will all documents available
 DETRAIN --> When user deletes a pdf file, That pdf will be detrained
 
+-----------------------------------------------------------------------------------------
+
+API Endpoints:
+Login API → https://ntcpwcit.in/sagarmanthan/api/login-api/
+ 
+Verification API → 
+https://ntcpwcit.in/sagarmanthan/api/verify-api-token?email=director-ship@gov.in&password=Sagarmanthan@123
+ 
+Refresh Token API → 
+https://ntcpwcit.in/sagarmanthan/api/refresh-token?email=director-ship@gov.in&password=Sagarmanthan@123
+ 
+Fetch Document Data API → https://ntcpwcit.in/sagarmanthan/api/fetch-kr-document-data
+ 
+Update Document Status API → https://ntcpwcit.in/sagarmanthan/api/update-document-status
+ 
+Download Document API → https://ntcpwcit.in/sagarmanthan/api/download-document

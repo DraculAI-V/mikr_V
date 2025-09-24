@@ -6,7 +6,7 @@ _transform: true
 # ---------------------------------------------------------------------
 services:
   - name: ui-service
-    url: http://ui-nginx:80
+    url: http://frontend:3000
     routes:
       - name: ui-route
         hosts:
@@ -16,7 +16,7 @@ services:
         strip_path: false
 
   - name: chatbot_service
-    url: http://172.18.0.12:8600
+    url: http://chatbot:8600
     routes:
       - name: chatbot-route
         paths: ["/api/chatbot"]
@@ -26,14 +26,14 @@ services:
         plugins:
           - name: external-auth
             config:
-              url: http://auth-service:8010/api/auth/verify
+              url: http://auth:8500/api/auth/verify
               connect_timeout: 5000
               send_timeout: 5000
               read_timeout: 5000
 
 
   - name: auth_service
-    url: http://172.18.0.11:8500
+    url: http://auth:8500
     routes:
       - name: auth-route
         paths: ["/api/auth", "/api/user"]
@@ -42,7 +42,7 @@ services:
         strip_path: false
 
   - name: question-service
-    url: http://172.18.0.16:8200
+    url: http://user:8200
     routes:
       - name: question-route
         paths: ["/api/question"]
@@ -52,14 +52,14 @@ services:
         plugins:
           - name: external-auth
             config:
-              url: http://auth-service:8010/api/auth/verify
+              url: http://auth:8500/api/auth/verify
               connect_timeout: 5000
               send_timeout: 5000
               read_timeout: 5000
 
 
   - name: logging_service
-    url: http://172.18.0.14:8800
+    url: http://logging:8800
     routes:
       - name: logging-route
         paths: ["/api/logging"]
@@ -69,14 +69,14 @@ services:
         plugins:
           - name: external-auth
             config:
-              url: http://auth-service:8010/api/auth/verify
+              url: http://auth:8500/api/auth/verify
               connect_timeout: 5000
               send_timeout: 5000
               read_timeout: 5000
 
 
   - name: dms_service
-    url: http://172.18.0.13:8700
+    url: http://dms:8700
     routes:
       - name: dms-route
         paths: ["/api/dms"]
@@ -86,14 +86,14 @@ services:
         plugins:
           - name: external-auth
             config:
-              url: http://auth-service:8010/api/auth/verify
+              url: http://auth:8500/api/auth/verify
               connect_timeout: 5000
               send_timeout: 5000
               read_timeout: 5000
 
 
   - name: user_service
-    url: http://172.18.0.17:8000
+    url: http://user:8000
     routes:
       - name: websites-route
         paths: ["/websites"]
@@ -102,7 +102,7 @@ services:
         plugins:
           - name: external-auth
             config:
-              url: http://auth-service:8010/api/auth/verify
+              url: http://auth:8500/api/auth/verify
               connect_timeout: 5000
               send_timeout: 5000
               read_timeout: 5000
@@ -136,6 +136,10 @@ plugins:
       origins:
         - "https://mikr.belai.in"
         - "https://192.168.1.40"
+        - "https://localhost"
+        - "http://mikr.belai.in"
+        - "http://192.168.1.40"
+        - "http://localhost:3000"
       methods:
         - GET
         - POST

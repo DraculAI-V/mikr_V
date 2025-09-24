@@ -25,6 +25,7 @@ const registrationSlice = createSlice({
       state.loading = false;
       state.success = true;
       state.userDetails = action.payload;
+      state.successMessage = "Registration successful! You can now log in.";
     },
     registerFailure: (state, action) => {
       state.loading = false;

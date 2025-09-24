@@ -32,9 +32,11 @@ import Lock from "../../assets/images/tabler_lock-access.png"
 import user from "../../assets/images/iconamoon_profile-light.png"
 import key from "../../assets/images/solar_key-linear.png"
 import export1 from "../../assets/images/solar_export-linear.png"
+import AddUserModal from "../Modals/AddUser";
+
 const ActiveUserManagement = () => {
 
-        
+    const [openModal, setOpenModal] = useState(false);
     const [selectedDate, setSelectedDate] = useState(null);
     const [selectedRole, setSelectedRole] = useState(null);
     const [selectedRows, setSelectedRows] = useState([]);
@@ -266,6 +268,7 @@ const ActiveUserManagement = () => {
                     {/* Add User Button */}
                     <Button
                         variant="contained"
+                        onClick={() => setOpenModal(true)}
                         endIcon={<img src={adduser} />}
                         sx={{
                             backgroundColor: "#005F73",
@@ -281,8 +284,12 @@ const ActiveUserManagement = () => {
                 </Box>
                 
 
-                <DataGrid rows={rows} columns={columns} pageSize={5} checkboxSelection onRowSelectionModelChange={(newSelection) => setSelectedRows(newSelection)}/>
+                <DataGrid rows={rows} columns={columns} pageSize={5} 
+                checkboxSelection pageSizeOptions={[10]} paginationMode="server" 
+                onRowSelectionModelChange={(newSelection) => setSelectedRows(newSelection)}/>
             </div>
+            {/* Modal Component */}
+            <AddUserModal open={openModal} handleClose={() => setOpenModal(false)} />
         </Container>
     );
 };
