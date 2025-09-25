@@ -5,12 +5,12 @@ from typing import Optional
 
 
 # Get the absolute path to the project's root directory
-# BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
 
 # # Construct the path to the environment file for chatbot settings
-# ENV_PATH = BASE_DIR / "deployment/envs/chatbotdev.env"
-# print(ENV_PATH)  # Print the environment file path for debugging purposes
-
+ENV_PATH = BASE_DIR / "deployment/envs/chatbotdev.env"
+                                                                                                   
+print(ENV_PATH)  # Print the environment file path for debugging purposes
 class Settings(BaseSettings):
     HOST: str = Field(alias="HOST")
     PORT: int = Field(alias="PORT")
@@ -69,7 +69,7 @@ class ChatbotSettings(BaseSettings):
     VLLM_BASE_URL: str = Field(alias='VLLM_BASE_URL')
     # Pydantic configuration for environment loading
     model_config = SettingsConfigDict(
-        # env_file=str(ENV_PATH),  # Path to the environment file
+        env_file=str(ENV_PATH),  # Path to the environment file
         extra='ignore'  # Ignore extra environment variables not specified in this class
     )
 

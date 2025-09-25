@@ -19,4 +19,4 @@ venMikr/
 .vscode/
 backend/services/chatbot/config/config.py
 backend/services/chatbot/core/model/model_loader.py
-
+deployment/envs/chatbotdev.env
